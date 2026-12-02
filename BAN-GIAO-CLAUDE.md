@@ -11,12 +11,12 @@ File này tóm tắt những gì đã làm trong phiên cloud trước, để m�
 - Repo: https://github.com/diemquynh17-pixel/small-compounding (nhánh `main`, đẩy lên là GitHub Pages tự cập nhật)
 - App đang chạy: https://diemquynh17-pixel.github.io/small-compounding/
 - Là một PWA, chỉ có HTML/CSS/JS thuần, không có bước build: `index.html` (toàn bộ app), `sw.js` (bộ nhớ đệm offline), `icons.js` (Tabler Icons), `fonts/` (Be Vietnam Pro, Newsreader), `obsidian-plugin/`.
-- **Mỗi lần sửa app: tăng `CACHE` trong `sw.js`** (hiện là `sc-v10`), nếu không điện thoại sẽ giữ bản cũ.
+- **Mỗi lần sửa app: tăng `CACHE` trong `sw.js`** (hiện là `sc-v11`), nếu không điện thoại sẽ giữ bản cũ.
 - Chức năng: Hôm nay (Daily check thói quen, việc hôm nay, nhắc nhở, ghi nhanh), Việc trong tuần, Ghi chú (#tag), Sách, Tổng kết tuần (so sánh với tuần trước, biểu đồ "Lãi kép"), két Mật khẩu (AES-256-GCM, PBKDF2 600k), Cài đặt.
 - Giao diện theo **taste-skill** (github.com/Leonxlnx/taste-skill), style *editorial-greeting*: màu xanh lá `#2f7a55` đặt trên dữ liệu và một nút chính; không emoji; panel một tông, không bóng đổ; có chế độ tối.
 
 ### Dữ liệu (localStorage `small-compounding.v1`)
-`{ v, habits[{id,name,target}], habitsU, logs{ 'YYYY-MM-DD': { habitId: {done, min, u} } }, tasks[{id,title,date,done,doneAt,min,created,u, sid?,kind?}], series[{id,title,status:'active'|'done',created,doneAt,u}], notes[{id,text,created,pinned,u}], readings[...], reminders[...], vault{salt,iter,iv,ct,u}, del{ id: thờiĐiểmXóa } }`
+`{ v, habits[{id,name,target}], habitsU, logs{ 'YYYY-MM-DD': { habitId: {done, min, u} } }, tasks[{id,title,date,done,doneAt,min,created,u, sid?,kind?}], series[{id,title,status:'active'|'done',created,doneAt,notes,u}], notes[{id,text,created,pinned,u}], readings[...], reminders[...], vault{salt,iter,iv,ct,u}, del{ id: thờiĐiểmXóa } }`
 - Mọi thay đổi phải đặt `u = Date.now()`; xóa thì ghi `del[id]`. Khi gộp dữ liệu, bản ghi có `u` lớn hơn thắng; mục bị xóa có `del[id] >= u` thì bỏ.
 
 ### Dự án (series)

@@ -168,15 +168,21 @@ function projectBlock(s, steps, stepPathOf) {
   return [SERIES_START, `Tiến độ: ${done}/${steps.length} bước${s.status === 'done' ? ' · đã hoàn thành' : next ? ` · kế tiếp: ${oneLine(next.title)}` : ''}`,
     '*Danh sách này tự cập nhật từ Small Compounding. Tích bước trong app.*', '', ...rows, SERIES_END].join('\n');
 }
+const NOTES_START = '%% small-compounding:notes:start %%';
+const NOTES_END = '%% small-compounding:notes:end %%';
+const notesBlock = s => [NOTES_START, String(s.notes || '').replace(/%%/g, '%').trim() || '*(chưa có ghi chú)*', NOTES_END].join('\n');
 function newProjectMarkdown(s, steps, stepPathOf) {
   return ['---', 'type: project', `title: ${yq(s.title)}`, `status: ${s.status === 'done' ? 'done' : 'active'}`,
     `steps_done: ${steps.filter(x => x.done).length}`, `steps_total: ${steps.length}`, 'tags:', '  - project', '  - small-compounding', `sc_id: ${s.id}`, '---',
-    `# ${s.title}`, '', '## Các bước', projectBlock(s, steps, stepPathOf), '', '## Ghi chú', ''].join('\n');
+    `# ${s.title}`, '', '## Các bước', projectBlock(s, steps, stepPathOf), '', '## Ghi chú', notesBlock(s), ''].join('\n');
 }
 // Chỉ thay khối giữa hai dấu (và vài dòng frontmatter nếu note do plugin tạo); phần còn lại của note giữ nguyên.
 function updateProjectText(text, s, steps, stepPathOf, ours) {
   const block = projectBlock(s, steps, stepPathOf), a = text.indexOf(SERIES_START), b = text.indexOf(SERIES_END);
   let out = a >= 0 && b > a ? text.slice(0, a) + block + text.slice(b + SERIES_END.length) : text.replace(/\s*$/, '') + `\n\n## Các bước (Small Compounding)\n${block}\n`;
+  const na = out.indexOf(NOTES_START), nb = out.indexOf(NOTES_END);
+  if (na >= 0 && nb > na) out = out.slice(0, na) + notesBlock(s) + out.slice(nb + NOTES_END.length);
+  else if (String(s.notes || '').trim()) out = out.replace(/\s*$/, '') + `\n\n## Ghi chú (Small Compounding)\n${notesBlock(s)}\n`;
   if (ours) {
     out = fmSet(out, 'status', s.status === 'done' ? 'done' : 'active');
     out = fmSet(out, 'steps_done', steps.filter(x => x.done).length);

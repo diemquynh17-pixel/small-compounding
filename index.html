@@ -192,6 +192,8 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 .bar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .25s}
 .dp{position:relative}
 .dp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.sn{width:100%;min-height:220px;resize:vertical;line-height:22px}
+.notes{white-space:pre-wrap;overflow-wrap:anywhere;line-height:23px}
 .li .t2 .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- Daily check ---------- */
@@ -723,6 +725,9 @@ function stepRow(x, t) {
   </li>`;
 }
 function seriesPanel(s, t) {
+  return seriesStepsPanel(s, t) + seriesNotesPanel(s);
+}
+function seriesStepsPanel(s, t) {
   const p = seriesProgress(s), next = p.steps.find(x => !x.done), pct = p.total ? Math.round(p.done / p.total * 100) : 0;
   return `<section class="panel s6" aria-label="${esc(s.title)}">
     <div class="ph"><h2>${esc(s.title)}</h2><span class="meta num">${p.done}/${p.total}</span>
@@ -734,6 +739,30 @@ function seriesPanel(s, t) {
     <form data-f="addStep" class="row" style="margin-top:8px"><input type="hidden" name="sid" value="${s.id}">
       <input type="text" name="title" placeholder="Thêm bước" autocomplete="off" required aria-label="Bước mới của ${esc(s.title)}"><button class="btn">Thêm</button></form>
     <div class="row" style="margin-top:12px"><span class="grow"></span><button class="btn sm" data-a="seriesDone" data-id="${s.id}">${ic('check', 16)}Hoàn thành dự án</button></div>
+  </section>`;
+}
+// Ghi chú của dự án: văn bản thường, link https://..., [chữ](https://...) và [[note Obsidian]] đều bấm được.
+const noteEdit = new Set();   // dự án đang ở chế độ sửa ghi chú
+function noteHtml(t) {
+  const re = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)|\[\[([^\]\n]+)\]\]/g;
+  let out = '', i = 0, m;
+  while ((m = re.exec(t))) {
+    out += esc(t.slice(i, m.index)); i = m.index + m[0].length;
+    if (m[1]) out += `<a href="${esc(m[2])}" target="_blank" rel="noopener">${esc(m[1])}</a>`;
+    else if (m[3]) { const url = m[3].replace(/[.,;:!?)]+$/, ''); i -= m[3].length - url.length; out += `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`; }
+    else { const name = m[4].split('|')[0].split('#')[0].trim(); out += `<a href="obsidian://open?vault=${encodeURIComponent(OBS.vault)}&file=${encodeURIComponent(name)}">${esc(m[4].split('|').pop())}</a>`; }
+  }
+  return out + esc(t.slice(i));
+}
+function seriesNotesPanel(s) {
+  const editing = noteEdit.has(s.id) || !s.notes;
+  return `<section class="panel s6" aria-label="Ghi chú ${esc(s.title)}">
+    <div class="ph"><h2>Ghi chú</h2><span class="grow"></span>
+      ${editing ? `<button class="btn sm" data-a="noteDone" data-id="${s.id}">Xong</button>` : `<button class="ib" data-a="noteEdit" data-id="${s.id}" title="Sửa ghi chú" aria-label="Sửa ghi chú">${ic('pencil', 16)}</button>`}</div>
+    ${editing
+      ? `<textarea class="sn" id="sn-${s.id}" data-c="seriesNotes" data-id="${s.id}" placeholder="Thông tin, lưu ý, link (https://…), [[tên note Obsidian]]…" aria-label="Ghi chú dự án ${esc(s.title)}">${esc(s.notes || '')}</textarea>
+         <p class="muted small" style="margin-top:6px">Tự lưu. Link https://… và [[note Obsidian]] sẽ bấm được sau khi bấm Xong.</p>`
+      : `<div class="notes">${noteHtml(s.notes)}</div>`}
   </section>`;
 }
 function vSeries() {
@@ -1525,6 +1554,8 @@ const A = {
     seriesSteps(id).forEach(x => remove('tasks', x.id)); remove('series', id); save(); render();
   },
   seriesDone(id) { const s = findSeries(id); s.status = 'done'; s.doneAt = now(); touch(s); save(); closeDlg(); render(); toast(`Đã hoàn thành dự án «${s.title}»`); },
+  noteEdit(id) { noteEdit.add(id); render(); $('#sn-' + id)?.focus(); },
+  noteDone(id) { const el = $('#sn-' + id); if (el) C.seriesNotes(id, el); noteEdit.delete(id); render(); },
   seriesReopen(id) { const s = findSeries(id); s.status = 'active'; s.doneAt = null; touch(s); save(); render(); },
   moveTask(id) { const x = findTask(id); x.date = ymd(addDays(parseYmd(x.date), 1)); touch(x); save(); render(); toast(`Đã dời sang ${fmtDay(x.date)}`); },
   togglePrio(id) { const x = S.priorities.find(y => y.id === id); x.done = !x.done; x.doneAt = x.done ? now() : null; touch(x); save(); render(); },
@@ -1612,6 +1643,7 @@ const C = {
   projSet(_, el) { S.projects = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; S.projectsU = now(); save(); toast('Đã lưu danh sách dự án'); },
   obsSet(id, el) { OBS[id] = el.value.trim(); lsSet(OBS_KEY, JSON.stringify(OBS)); toast('Đã lưu cài đặt Obsidian'); },
   prioPlan(id, el) { const x = S.priorities.find(y => y.id === id); x.plan = Math.max(0, +el.value || 0); touch(x); save(); render(); },
+  seriesNotes(id, el) { const s = findSeries(id); if (!s || (s.notes || '') === el.value) return; s.notes = el.value; touch(s); save(); },
   stepDate(id, el) { const x = findTask(id); x.date = el.value || ''; touch(x); save(); render(); },
   taskMin(id, el) { const x = findTask(id); x.min = Math.max(0, +el.value || 0); touch(x); save(); },
   readStatus(id, el) { const r = S.readings.find(x => x.id === id); r.status = el.value; r.finished = r.status === 'done' ? (r.finished || todayStr()) : null; touch(r); save(); render(); }
@@ -1703,7 +1735,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el.dataset.id, el); });
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-f]'); if (!f) return; e.preventDefault(); F[f.dataset.f](new FormData(f), f); });
+let snT;
 document.addEventListener('input', e => {
+  if (e.target.dataset?.c === 'seriesNotes') { const el = e.target; clearTimeout(snT); snT = setTimeout(() => C.seriesNotes(el.dataset.id, el), 700); }
   if (e.target.id === 'noteQ') { noteQuery = e.target.value; $('#noteList').innerHTML = noteListHtml(); }
   if (e.target.id === 'vaultQ') { vaultQuery = e.target.value; $('#vaultList').innerHTML = vaultListHtml(); }
 });

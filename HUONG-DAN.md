@@ -85,10 +85,14 @@ Việc cần nhiều buổi làm nên là một **dự án**: chia thành các *
 - **Tick một bước của dự án**: app hỏi *Bước tiếp theo?* (kèm nút **Dự án đã xong**).
 - Bước đã có ngày hôm nay sẽ hiện ở **Việc hôm nay**, kèm chip tên dự án và tiến độ (ví dụ `2/6`). Bước chưa xếp ngày không hiện ở Hôm nay và không bị tính là quá hạn. Trong tab Dự án, bấm biểu tượng lịch để chọn ngày hoặc biểu tượng mặt trời để làm ngay hôm nay.
 
+### Ghi chú của dự án
+Bên phải bảng các bước có bảng **Ghi chú** để lưu thông tin, lưu ý, link. Gõ là tự lưu. Bấm **Xong** để xem dạng đọc, trong đó `https://...`, `[chữ](https://...)` và `[[tên note Obsidian]]` đều bấm được (link `[[...]]` mở note trong vault đã đặt ở Cài đặt → Obsidian). Bấm biểu tượng bút để sửa lại.
+
 ### Dự án trong Obsidian (một chiều: app → Obsidian)
 Cần cập nhật plugin Small Compounding Sync (tải lại `main.js` như phần cài đặt ở trên). Sau đó:
 - Mỗi dự án thành note `Projects/<tên>/<tên>.md` (nếu note này đã có thì chỉ thêm khối danh sách bước, phần còn lại giữ nguyên).
 - Mỗi bước thành một **TaskNote** trong `TaskNotes/Tasks/` (đổi thư mục trong cài đặt plugin cho khớp TaskNotes của bạn) với `status`, `scheduled`, `completedDate` và `projects: ["[[Projects/<tên>/<tên>|<tên>]]"]`.
+- Ghi chú của dự án được ghi vào khối giữa hai dấu `%% small-compounding:notes %%` trong note dự án. Viết thêm bên ngoài khối thì được giữ nguyên.
 - Daily note hiện bước hôm nay kèm link về note dự án.
 - Trường nào bạn đã sửa trong Obsidian (ví dụ đổi `status` ở TaskNotes) thì app không ghi đè. Plugin không xóa file nào.
 
