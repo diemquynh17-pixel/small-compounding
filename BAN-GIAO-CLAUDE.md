@@ -11,13 +11,18 @@ File này tóm tắt những gì đã làm trong phiên cloud trước, để m�
 - Repo: https://github.com/diemquynh17-pixel/small-compounding (nhánh `main`, đẩy lên là GitHub Pages tự cập nhật)
 - App đang chạy: https://diemquynh17-pixel.github.io/small-compounding/
 - Là một PWA, chỉ có HTML/CSS/JS thuần, không có bước build: `index.html` (toàn bộ app), `sw.js` (bộ nhớ đệm offline), `icons.js` (Tabler Icons), `fonts/` (Be Vietnam Pro, Newsreader), `obsidian-plugin/`.
-- **Mỗi lần sửa app: tăng `CACHE` trong `sw.js`** (hiện là `sc-v5`), nếu không điện thoại sẽ giữ bản cũ.
+- **Mỗi lần sửa app: tăng `CACHE` trong `sw.js`** (hiện là `sc-v10`), nếu không điện thoại sẽ giữ bản cũ.
 - Chức năng: Hôm nay (Daily check thói quen, việc hôm nay, nhắc nhở, ghi nhanh), Việc trong tuần, Ghi chú (#tag), Sách, Tổng kết tuần (so sánh với tuần trước, biểu đồ "Lãi kép"), két Mật khẩu (AES-256-GCM, PBKDF2 600k), Cài đặt.
 - Giao diện theo **taste-skill** (github.com/Leonxlnx/taste-skill), style *editorial-greeting*: màu xanh lá `#2f7a55` đặt trên dữ liệu và một nút chính; không emoji; panel một tông, không bóng đổ; có chế độ tối.
 
 ### Dữ liệu (localStorage `small-compounding.v1`)
-`{ v, habits[{id,name,target}], habitsU, logs{ 'YYYY-MM-DD': { habitId: {done, min, u} } }, tasks[{id,title,date,done,doneAt,min,created,u}], notes[{id,text,created,pinned,u}], readings[...], reminders[...], vault{salt,iter,iv,ct,u}, del{ id: thờiĐiểmXóa } }`
+`{ v, habits[{id,name,target}], habitsU, logs{ 'YYYY-MM-DD': { habitId: {done, min, u} } }, tasks[{id,title,date,done,doneAt,min,created,u, sid?,kind?}], series[{id,title,status:'active'|'done',created,doneAt,u}], notes[{id,text,created,pinned,u}], readings[...], reminders[...], vault{salt,iter,iv,ct,u}, del{ id: thờiĐiểmXóa } }`
 - Mọi thay đổi phải đặt `u = Date.now()`; xóa thì ghi `del[id]`. Khi gộp dữ liệu, bản ghi có `u` lớn hơn thắng; mục bị xóa có `del[id] >= u` thì bỏ.
+
+### Dự án (series)
+- `series` là bộ sưu tập riêng (khác `S.projects`, chỉ là danh sách tên phân loại cho video). Bước của dự án là `tasks` có `sid` = id dự án; `kind` là `'single'` (việc đơn) hoặc `'step'`. Bước chưa xếp ngày có `date: ''` nên mọi bộ lọc quá hạn/dời việc phải kiểm tra `x.date &&`.
+- Luồng: nhập hoặc tick việc chưa có `kind` -> hộp hỏi Việc đơn/Dự án (`askKind`); tick bước -> hộp hỏi bước tiếp theo (`nextDlg`).
+- Plugin: `syncSeries` ghi một chiều note dự án `Projects/<tên>/<tên>.md` và TaskNote cho từng bước (`TaskNotes/Tasks`, cấu hình được); chỉ cập nhật trường chưa bị người dùng sửa (`seriesFiles`, `stepFiles` trong data.json). Daily note có tiền tố link dự án, plugin bỏ tiền tố khi đọc lại. **Chưa thử trên Obsidian thật**, mới thử với vault giả lập.
 
 ### Đồng bộ (GitHub Gist)
 - Gist bí mật chứa file `small-compounding.sync.json` = `{app, v:1, salt, iter:310000, iv, ct, at}`. `ct` là toàn bộ dữ liệu, mã hóa AES-GCM bằng khóa PBKDF2-SHA256 sinh từ mật khẩu đồng bộ (dạng Unicode NFC; khi mở thì thử cả NFC, NFD và bản bỏ dấu cách thừa).

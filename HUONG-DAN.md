@@ -76,6 +76,22 @@ Từ đó, mở Daily note hôm nay (ví dụ `Daily/2026-10-31`), danh sách vi
 3. Bấm biểu tượng mới ở thanh bên trái để mở app ngay cạnh ghi chú.
 4. Lần đầu mở, app trong Obsidian chưa có dữ liệu. Vào Cài đặt của app và dán **mã kết nối** để nó đồng bộ.
 
+## Dự án (việc nhiều bước)
+Việc cần nhiều buổi làm nên là một **dự án**: chia thành các **bước** nhỏ, mỗi bước xong trong một buổi. Tích một bước chỉ hoàn thành bước đó, dự án vẫn tiếp tục.
+
+- **Khi nhập một việc mới**, app hỏi một dòng: *Việc đơn hay Dự án?* (Enter = Việc đơn; Esc cũng là Việc đơn).
+- **Khi tick xong một việc chưa phân loại**, app hỏi lại đúng một lần. Việc đã trả lời là việc đơn thì không hỏi nữa.
+- Chọn **Dự án**: app tạo dự án ở tab **Dự án** và hỏi *Bước tiếp theo của dự án này?* Bạn gõ tên bước và chọn ngày, hoặc bỏ trống ngày (bước nằm trong tab Dự án, chưa vào Hôm nay), hoặc bấm **Để sau**.
+- **Tick một bước của dự án**: app hỏi *Bước tiếp theo?* (kèm nút **Dự án đã xong**).
+- Bước đã có ngày hôm nay sẽ hiện ở **Việc hôm nay**, kèm chip tên dự án và tiến độ (ví dụ `2/6`). Bước chưa xếp ngày không hiện ở Hôm nay và không bị tính là quá hạn. Trong tab Dự án, bấm biểu tượng lịch để chọn ngày hoặc biểu tượng mặt trời để làm ngay hôm nay.
+
+### Dự án trong Obsidian (một chiều: app → Obsidian)
+Cần cập nhật plugin Small Compounding Sync (tải lại `main.js` như phần cài đặt ở trên). Sau đó:
+- Mỗi dự án thành note `Projects/<tên>/<tên>.md` (nếu note này đã có thì chỉ thêm khối danh sách bước, phần còn lại giữ nguyên).
+- Mỗi bước thành một **TaskNote** trong `TaskNotes/Tasks/` (đổi thư mục trong cài đặt plugin cho khớp TaskNotes của bạn) với `status`, `scheduled`, `completedDate` và `projects: ["[[Projects/<tên>/<tên>|<tên>]]"]`.
+- Daily note hiện bước hôm nay kèm link về note dự án.
+- Trường nào bạn đã sửa trong Obsidian (ví dụ đổi `status` ở TaskNotes) thì app không ghi đè. Plugin không xóa file nào.
+
 ## Lưu ý quan trọng
 - Vẫn nên **sao lưu định kỳ** (Cài đặt → Xuất bản sao lưu).
 - Quên **mật khẩu chính** của két thì mất dữ liệu trong két. Quên **mật khẩu đồng bộ** thì bấm Ngắt đồng bộ, xóa gist `small-compounding.sync.json` trên gist.github.com, rồi kết nối lại bằng mật khẩu mới.

@@ -4,6 +4,8 @@
    Đồng bộ hai chiều "Việc hôm nay" của app Small Compounding với Daily note.
    Ghi mỗi video YouTube đã xem (có note do AI tóm tắt) thành một note riêng trong
    Projects/<dự án>/YouTube/ (chưa phân loại thì vào Small Compounding/YouTube/).
+   Ghi mỗi Dự án (series) của app thành note Projects/<tên>/<tên>.md, mỗi bước thành một
+   TaskNote (projects: [[...]]). Một chiều app -> vault; hai chiều chỉ ở khối trong Daily note.
    - Đọc/ghi cùng gist đồng bộ (đã mã hóa AES-GCM) mà app dùng, mở bằng mã kết nối.
    - Chỉ sửa nội dung nằm giữa hai dấu %% small-compounding:start %% và %% small-compounding:end %%.
    ========================================================= */
@@ -14,8 +16,8 @@ const PAIR_PREFIX = 'SC1.';
 const START = '%% small-compounding:start %%';
 const END = '%% small-compounding:end %%';
 const LINE_RE = /^\s*[-*]\s+\[( |x|X)\]\s+(.*?)\s*(?:%%\s*sc:([\w-]+)\s*%%)?\s*$/;
-const COLLS = ['notes', 'tasks', 'readings', 'reminders', 'videos'];
-const DEFAULTS = { token: '', pass: '', gistId: '', folder: '', format: '', heading: 'Việc hôm nay', interval: 60, lastWritten: {}, videos: true, videoFiles: {} };
+const COLLS = ['notes', 'tasks', 'readings', 'reminders', 'videos', 'series'];
+const DEFAULTS = { token: '', pass: '', gistId: '', folder: '', format: '', heading: 'Việc hôm nay', interval: 60, lastWritten: {}, videos: true, videoFiles: {}, series: true, taskFolder: 'TaskNotes/Tasks', seriesFiles: {}, stepFiles: {} };
 
 // ---------- Mã hóa (giống hệt app) ----------
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -36,7 +38,7 @@ function parsePair(code) {
   try { const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(PAIR_PREFIX.length))))); return o.t && o.p ? o : null; } catch (e) { return null; }
 }
 function normalizeState(s) {
-  s = Object.assign({ notes: [], tasks: [], readings: [], reminders: [], videos: [], logs: {}, del: {}, habits: [] }, s || {});
+  s = Object.assign({ notes: [], tasks: [], readings: [], reminders: [], videos: [], series: [], logs: {}, del: {}, habits: [] }, s || {});
   COLLS.forEach(c => { if (!Array.isArray(s[c])) s[c] = []; });
   if (!s.del || typeof s.del !== 'object') s.del = {};
   return s;
@@ -54,12 +56,13 @@ function parseBlock(text) {
   }
   return { lines };
 }
-function blockText(tasks) {
-  const rows = tasks.map(t => `- [${t.done ? 'x' : ' '}] ${oneLine(t.title)} %%sc:${t.id}%%`);
+// prefixOf(t) trả về tiền tố "[[note dự án|tên]] · " cho bước thuộc một dự án (hoặc chuỗi rỗng).
+function blockText(tasks, prefixOf) {
+  const rows = tasks.map(t => `- [${t.done ? 'x' : ' '}] ${(prefixOf && prefixOf(t)) || ''}${oneLine(t.title)} %%sc:${t.id}%%`);
   return [START, ...rows, END].join('\n');
 }
-function writeBlock(text, tasks, heading) {
-  const block = blockText(tasks);
+function writeBlock(text, tasks, heading, prefixOf) {
+  const block = blockText(tasks, prefixOf);
   const a = text.indexOf(START), b = text.indexOf(END);
   if (a >= 0 && b > a) return text.slice(0, a) + block + text.slice(b + END.length);
   // Chưa có khối: đặt ở cuối mục có tiêu đề `heading`, nếu không có thì thêm mục mới ở cuối note.
@@ -88,7 +91,9 @@ function applyEdits(state, block, today, last) {
       seen.add(l.id);
       const t = byId.get(l.id), prev = last[l.id]; if (!t || !prev) continue;
       if (l.done !== prev.d && !!t.done !== l.done) { t.done = l.done; t.doneAt = l.done ? now : null; t.u = now; changed = true; }
-      if (l.title && l.title !== prev.t && l.title !== oneLine(t.title)) { t.title = l.title; t.u = now; changed = true; }
+      let title = l.title;
+      if (prev.p && title.startsWith(prev.p)) title = title.slice(prev.p.length);   // bỏ tiền tố link dự án do plugin thêm
+      if (title && title !== prev.t && title !== oneLine(t.title)) { t.title = title; t.u = now; changed = true; }
     } else if (l.title) {
       state.tasks.push({ id: uid(), title: l.title, date: today, done: l.done, doneAt: l.done ? now : null, min: 0, created: now, u: now });
       changed = true;
@@ -103,6 +108,7 @@ function applyEdits(state, block, today, last) {
 const tasksFor = (state, day) => state.tasks.filter(t => t.date === day).sort((a, b) => (a.created || 0) - (b.created || 0));
 
 // ---------- Note video YouTube ----------
+const stableJson = o => JSON.stringify(o, Object.keys(o || {}).sort());
 const safeName = s => String(s || '').replace(/[\\/:*?"<>|#^[\]]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Không tên';
 const yq = s => '"' + String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s*\n\s*/g, ' ') + '"';
 function videoMarkdown(v, state, projLink) {
@@ -117,6 +123,66 @@ function videoMarkdown(v, state, projLink) {
     ...(v.mindmap ? ['## Mindmap', '', '```markmap', String(v.mindmap).trim().replace(/```/g, "'''"), '```', ''] : []),
     '*Tạo từ Small Compounding (tóm tắt bằng Gemini). Sửa note này trong Obsidian thì app sẽ không ghi đè nữa.*', ''
   ].filter(x => x !== null).join('\n');
+}
+
+// ---------- Dự án (series): note dự án và TaskNote cho từng bước ----------
+const SERIES_START = '%% small-compounding:series:start %%';
+const SERIES_END = '%% small-compounding:series:end %%';
+const noExt = p => String(p).replace(/\.md$/, '');
+const dirOf = p => p.split('/').slice(0, -1).join('/');
+const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
+// Đọc/sửa một dòng `key: giá trị` trong frontmatter. val = null nghĩa là bỏ dòng đó.
+function fmGet(text, key) {
+  const m = text.match(FM_RE); if (!m) return undefined;
+  const r = m[1].match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'));
+  return r ? r[1].trim() : undefined;
+}
+function fmSet(text, key, val) {
+  const m = text.match(FM_RE); if (!m) return text;
+  let fm = m[1];
+  if (val === null) fm = fm.replace(new RegExp(`^${key}:.*(\\r?\\n)?`, 'm'), '').replace(/\s+$/, '');
+  else if (new RegExp(`^${key}:`, 'm').test(fm)) fm = fm.replace(new RegExp(`^${key}:.*$`, 'm'), () => `${key}: ${val}`);
+  else fm = fm + '\n' + `${key}: ${val}`;
+  return text.replace(m[0], () => '---\n' + fm + '\n---');
+}
+const ymdOf = t => moment(t).format('YYYY-MM-DD');
+// Các trường TaskNotes mà app quản lý ở mỗi bước (null = không có dòng đó).
+function stepFields(t) {
+  return { title: yq(t.title), status: t.done ? 'done' : 'open', scheduled: t.date || null, completedDate: t.done && t.doneAt ? ymdOf(t.doneAt) : null };
+}
+function stepMarkdown(t, projLink) {
+  const f = stepFields(t);
+  return [
+    '---', 'tags:', '  - task', '  - small-compounding', `title: ${f.title}`, `status: ${f.status}`,
+    f.scheduled ? `scheduled: ${f.scheduled}` : null, f.completedDate ? `completedDate: ${f.completedDate}` : null,
+    'projects:', `  - ${yq(projLink)}`, t.created ? `dateCreated: ${new Date(t.created).toISOString()}` : null,
+    `sc_id: ${t.id}`, '---', '', `Bước của dự án ${projLink}.`, ''
+  ].filter(x => x !== null).join('\n');
+}
+function projectBlock(s, steps, stepPathOf) {
+  const done = steps.filter(x => x.done).length, next = steps.find(x => !x.done);
+  const rows = steps.map(t => {
+    const p = stepPathOf(t.id), name = oneLine(t.title);
+    return `- [${t.done ? 'x' : ' '}] ${p ? `[[${noExt(p)}|${safeName(name)}]]` : name}${t.date && !t.done ? ` · ${t.date}` : ''}`;
+  });
+  return [SERIES_START, `Tiến độ: ${done}/${steps.length} bước${s.status === 'done' ? ' · đã hoàn thành' : next ? ` · kế tiếp: ${oneLine(next.title)}` : ''}`,
+    '*Danh sách này tự cập nhật từ Small Compounding. Tích bước trong app.*', '', ...rows, SERIES_END].join('\n');
+}
+function newProjectMarkdown(s, steps, stepPathOf) {
+  return ['---', 'type: project', `title: ${yq(s.title)}`, `status: ${s.status === 'done' ? 'done' : 'active'}`,
+    `steps_done: ${steps.filter(x => x.done).length}`, `steps_total: ${steps.length}`, 'tags:', '  - project', '  - small-compounding', `sc_id: ${s.id}`, '---',
+    `# ${s.title}`, '', '## Các bước', projectBlock(s, steps, stepPathOf), '', '## Ghi chú', ''].join('\n');
+}
+// Chỉ thay khối giữa hai dấu (và vài dòng frontmatter nếu note do plugin tạo); phần còn lại của note giữ nguyên.
+function updateProjectText(text, s, steps, stepPathOf, ours) {
+  const block = projectBlock(s, steps, stepPathOf), a = text.indexOf(SERIES_START), b = text.indexOf(SERIES_END);
+  let out = a >= 0 && b > a ? text.slice(0, a) + block + text.slice(b + SERIES_END.length) : text.replace(/\s*$/, '') + `\n\n## Các bước (Small Compounding)\n${block}\n`;
+  if (ours) {
+    out = fmSet(out, 'status', s.status === 'done' ? 'done' : 'active');
+    out = fmSet(out, 'steps_done', steps.filter(x => x.done).length);
+    out = fmSet(out, 'steps_total', steps.length);
+  }
+  return out;
 }
 
 // ---------- Plugin ----------
@@ -137,7 +203,9 @@ class SmallCompoundingSync extends Plugin {
     // Người dùng tự đổi tên hoặc chuyển note video: ghi nhận chỗ mới, không chuyển ngược lại.
     this.registerEvent(this.app.vault.on('rename', (f, old) => {
       if (this.selfRename) return;
-      for (const r of Object.values(this.settings.videoFiles || {})) if (r.path === old) { r.path = f.path; r.moved = true; this.saveSettings(); }
+      let dirty = false;
+      for (const m of [this.settings.videoFiles, this.settings.seriesFiles, this.settings.stepFiles]) for (const r of Object.values(m || {})) if (r.path === old) { r.path = f.path; r.moved = true; dirty = true; }
+      if (dirty) this.saveSettings();
     }));
     this.registerEvent(this.app.workspace.on('file-open', f => { if (f && f.path === this.dailyPath()) this.sync(false); }));
     this.registerInterval(window.setInterval(() => this.sync(false), Math.max(30, +this.settings.interval || 60) * 1000));
@@ -207,6 +275,68 @@ class SmallCompoundingSync extends Plugin {
     return n;
   }
 
+  // Ghi mỗi dự án thành note Projects/<tên>/<tên>.md và mỗi bước thành một TaskNote. Một chiều, app -> vault.
+  // Không xóa file, không tạo lại file người dùng đã xóa/chuyển. Với bước: chỉ cập nhật trường nào người dùng chưa sửa.
+  // Trả về { created, updated }.
+  async syncSeries(state) {
+    const out = { created: 0, updated: 0 };
+    if (this.settings.series === false) return out;
+    const vault = this.app.vault, st = this.settings, sf = st.seriesFiles || (st.seriesFiles = {}), tf = st.stepFiles || (st.stepFiles = {});
+    const folder = normalizePath((st.taskFolder || 'TaskNotes/Tasks').replace(/^\/+|\/+$/g, ''));
+    const alive = o => o && o.id && (state.del[o.id] || 0) < (o.u || 0);
+    let dirty = false;
+    for (const s of (state.series || []).filter(x => alive(x) && x.title)) {
+      const steps = (state.tasks || []).filter(t => t.sid === s.id && alive(t)).sort((a, b) => (a.created || 0) - (b.created || 0));
+      const pn = safeName(s.title), prec = sf[s.id];
+      const projPath = prec ? prec.path : normalizePath(`Projects/${pn}/${pn}.md`);
+      const projLink = `[[${noExt(projPath)}|${pn}]]`;
+      // 1. Các bước -> TaskNote
+      for (const t of steps) {
+        const rec = tf[t.id], want = stepFields(t);
+        if (!rec) {
+          let target = normalizePath(`${folder}/${pn} - ${safeName(t.title)}.md`);
+          if (vault.getAbstractFileByPath(target)) target = target.replace(/\.md$/, ` (${t.id.slice(0, 5)}).md`);
+          if (vault.getAbstractFileByPath(target)) continue;
+          await this.ensureFolder(dirOf(target));
+          const file = await vault.create(target, stepMarkdown(t, projLink));
+          tf[t.id] = { path: file.path, f: want }; out.created++; dirty = true;
+        } else {
+          const file = vault.getAbstractFileByPath(rec.path);
+          if (!(file instanceof TFile)) continue;            // người dùng đã xóa hoặc chuyển: không tạo lại
+          const cur = await vault.read(file); let text = cur; const nf = Object.assign({}, rec.f);
+          for (const k of Object.keys(want)) {
+            const w = want[k], c = fmGet(cur, k) === undefined ? null : fmGet(cur, k), last = rec.f && rec.f[k] !== undefined ? rec.f[k] : null;
+            if (c === w) nf[k] = w;
+            else if (c === last) { text = fmSet(text, k, w); nf[k] = w; }   // người dùng chưa sửa trường này: app cập nhật
+            // còn lại: người dùng đã sửa trong Obsidian/TaskNotes, giữ nguyên
+          }
+          if (text !== cur) { await vault.modify(file, text); out.updated++; }
+          if (stableJson(nf) !== stableJson(rec.f)) { rec.f = nf; dirty = true; }
+        }
+      }
+      // 2. Dự án -> note dự án
+      const stepPathOf = id => tf[id] && tf[id].path;
+      const file = vault.getAbstractFileByPath(projPath);
+      if (file instanceof TFile) {
+        const cur = await vault.read(file), next = updateProjectText(cur, s, steps, stepPathOf, cur.includes(`sc_id: ${s.id}`));
+        if (next !== cur) { await vault.modify(file, next); out.updated++; }
+        if (!prec) { sf[s.id] = { path: file.path }; dirty = true; }
+      } else if (!prec) {
+        await this.ensureFolder(dirOf(projPath));
+        const f = await vault.create(projPath, newProjectMarkdown(s, steps, stepPathOf));
+        sf[s.id] = { path: f.path }; out.created++; dirty = true;
+      }                                                       // có prec mà file mất: người dùng đã xóa/chuyển, không tạo lại
+    }
+    if (dirty) await this.saveSettings();
+    return out;
+  }
+  // Tiền tố link dự án cho dòng việc trong Daily note.
+  seriesPrefix(state, t) {
+    if (!t.sid) return '';
+    const s = (state.series || []).find(x => x.id === t.sid), rec = (this.settings.seriesFiles || {})[t.sid];
+    return s && rec ? `[[${noExt(rec.path)}|${safeName(s.title)}]] · ` : '';
+  }
+
   async gh(path, method = 'GET', body) {
     const r = await requestUrl({
       url: 'https://api.github.com' + path, method, throw: false, contentType: body ? 'application/json' : undefined,
@@ -262,6 +392,8 @@ class SmallCompoundingSync extends Plugin {
       let nv = 0;
       try { nv = await this.syncVideos(state); } catch (e) { console.error('[small-compounding-sync] video', e); }
       if (nv) new Notice(`Small Compounding: đã ghi ${nv} note video YouTube`);
+      try { const r = await this.syncSeries(state); if (r.created) new Notice(`Small Compounding: đã ghi ${r.created} note dự án/bước`); }
+      catch (e) { console.error('[small-compounding-sync] series', e); }
       const today = moment().format('YYYY-MM-DD');
       const file = this.app.vault.getAbstractFileByPath(this.dailyPath());
       if (!(file instanceof TFile)) {
@@ -277,9 +409,10 @@ class SmallCompoundingSync extends Plugin {
         await this.gh('/gists/' + this.settings.gistId, 'PATCH', { files: { [GIST_FILE]: { content } } });
       }
       const tasks = tasksFor(state, today);
-      const next = writeBlock(text, tasks, this.settings.heading);
+      const prefixOf = t => this.seriesPrefix(state, t);
+      const next = writeBlock(text, tasks, this.settings.heading, prefixOf);
       if (next !== text) { this.ignoreUntil = Date.now() + 4000; await this.app.vault.modify(file, next); }
-      this.settings.lastWritten = { [today]: Object.fromEntries(tasks.map(t => [t.id, { d: !!t.done, t: oneLine(t.title) }])) };
+      this.settings.lastWritten = { [today]: Object.fromEntries(tasks.map(t => [t.id, { d: !!t.done, t: oneLine(t.title), p: prefixOf(t) }])) };
       await this.saveSettings();
       this.setStatus(`Small Compounding: ${tasks.filter(t => t.done).length}/${tasks.length} việc · ${moment().format('HH:mm')}`);
       if (manual) new Notice('Small Compounding: đã đồng bộ việc hôm nay');
@@ -319,10 +452,14 @@ class SettingTab extends PluginSettingTab {
       .addText(t => t.setValue(String(s.interval)).onChange(async v => { s.interval = Math.max(30, +v || 60); await this.plugin.saveSettings(); }));
     new Setting(containerEl).setName('Ghi note video YouTube').setDesc('Mỗi video đã xem (có tóm tắt AI) thành một note trong Projects/<dự án>/YouTube. Note bạn đã sửa sẽ không bị ghi đè.')
       .addToggle(t => t.setValue(s.videos !== false).onChange(async v => { s.videos = v; await this.plugin.saveSettings(); }));
+    new Setting(containerEl).setName('Ghi dự án và các bước').setDesc('Mỗi dự án thành note Projects/<tên>/<tên>.md, mỗi bước thành một TaskNote có projects: [[dự án]]. Một chiều từ app sang Obsidian. Trường nào bạn đã sửa trong Obsidian thì app không ghi đè.')
+      .addToggle(t => t.setValue(s.series !== false).onChange(async v => { s.series = v; await this.plugin.saveSettings(); }));
+    new Setting(containerEl).setName('Thư mục TaskNotes').setDesc('Nơi lưu note cho từng bước. Đặt trùng thư mục tác vụ của plugin TaskNotes (mặc định TaskNotes/Tasks).')
+      .addText(t => t.setPlaceholder('TaskNotes/Tasks').setValue(s.taskFolder).onChange(async v => { s.taskFolder = v.trim() || DEFAULTS.taskFolder; await this.plugin.saveSettings(); }));
     new Setting(containerEl).addButton(b => b.setButtonText('Đồng bộ ngay').setCta().onClick(() => this.plugin.sync(true)))
       .addButton(b => b.setButtonText('Ngắt kết nối').onClick(async () => { Object.assign(s, { token: '', pass: '', gistId: '' }); await this.plugin.saveSettings(); this.display(); }));
   }
 }
 
 module.exports = SmallCompoundingSync;
-module.exports._test = { parseBlock, writeBlock, applyEdits, blockText, parsePair, videoMarkdown, safeName };
+module.exports._test = { parseBlock, writeBlock, applyEdits, blockText, parsePair, videoMarkdown, safeName, stepMarkdown, stepFields, projectBlock, newProjectMarkdown, updateProjectText, fmGet, fmSet };

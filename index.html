@@ -188,6 +188,11 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--active);color:var(--muted);font-size:12px;white-space:nowrap;flex:none}
 .chip.ok{background:var(--accent-soft);color:var(--accent-deep)}
 .chip.bad{background:var(--neg-soft);color:var(--neg-ink)}
+.bar{height:6px;border-radius:999px;background:var(--active);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .25s}
+.dp{position:relative}
+.dp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.li .t2 .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- Daily check ---------- */
 .habit{display:grid;grid-template-columns:40px 1fr auto auto;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--rule)}
@@ -382,11 +387,11 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e
 
 // ---------- Dữ liệu ----------
 const KEY = 'small-compounding.v1';
-const COLLS = ['notes', 'tasks', 'readings', 'reminders', 'videos', 'priorities'];
+const COLLS = ['notes', 'tasks', 'readings', 'reminders', 'videos', 'priorities', 'series'];
 const DEFAULT_PROJECTS = ['Insight Desk', 'CFA', 'Instagram', 'Personal Space'];
 function defaultState() {
   return {
-    v: 2, notes: [], tasks: [], readings: [], reminders: [], videos: [], priorities: [], logs: {}, vault: null, del: {}, habitsU: 0,
+    v: 2, notes: [], tasks: [], readings: [], reminders: [], videos: [], priorities: [], series: [], logs: {}, vault: null, del: {}, habitsU: 0,
     projects: [...DEFAULT_PROJECTS], projectsU: 0,
     habits: [
       { id: 'health', name: 'Sức khỏe', target: 15 },
@@ -453,7 +458,7 @@ function weekStats(ws) {
 function totalUpTo(endYmd) {
   let m = 0;
   for (const d in S.logs) if (d <= endYmd) for (const h in S.logs[d]) m += +S.logs[d][h].min || 0;
-  S.tasks.forEach(t => { if (t.date <= endYmd) m += +t.min || 0; });
+  S.tasks.forEach(t => { if (t.date && t.date <= endYmd) m += +t.min || 0; });
   return m;
 }
 function streak(hid) {
@@ -476,6 +481,7 @@ function delta(cur, prev, fmt = x => x) {
 const TABS = [
   { id: 'today', label: 'Hôm nay', icon: 'sun', title: 'Hôm nay' },
   { id: 'tasks', label: 'Việc', icon: 'checklist', title: 'Việc trong tuần' },
+  { id: 'series', label: 'Dự án', icon: 'folder', title: 'Dự án' },
   { id: 'notes', label: 'Ghi chú', icon: 'notes', title: 'Ghi chú' },
   { id: 'reading', label: 'Sách', icon: 'book', title: 'Sách và bài đọc' },
   { id: 'week', label: 'Tuần', icon: 'chart-bar', title: 'Tổng kết tuần' },
@@ -484,9 +490,9 @@ const TABS = [
 ];
 function renderShell() {
   const navBtn = t => `<button data-a="tab" data-id="${t.id}" class="${tab === t.id ? 'on' : ''}" ${tab === t.id ? 'aria-current="page"' : ''}>${ic(t.icon)}<span>${t.label}</span></button>`;
-  $('#sideNav').innerHTML = TABS.slice(0, 6).map(navBtn).join('');
-  $('#sideFoot').innerHTML = `${syncRowHtml()}${navBtn(TABS[6])}`;
-  $('#bottomNav').innerHTML = TABS.slice(0, 5).map(navBtn).join('');
+  $('#sideNav').innerHTML = TABS.slice(0, 7).map(navBtn).join('');
+  $('#sideFoot').innerHTML = `${syncRowHtml()}${navBtn(TABS[7])}`;
+  $('#bottomNav').innerHTML = TABS.slice(0, 6).map(navBtn).join('');
   $('#topName').textContent = TABS.find(t => t.id === tab).title;
   $('#topActs').innerHTML = `
     <button class="ib ${syncIconClass()}" data-a="syncTap" aria-label="Đồng bộ" title="${esc(syncLabel())}">${ic(syncState === 'error' ? 'cloud-off' : 'cloud')}</button>
@@ -614,7 +620,7 @@ function vToday() {
       ${isYt(h) ? ytBlock(h, t) : ''}
     </div>`;
   }).join('');
-  const overdue = S.tasks.filter(x => x.date < t && !x.done);
+  const overdue = S.tasks.filter(x => x.date && x.date < t && !x.done);
 
   return head(`${greeting()}. ${fact}`, `${DOW_FULL[ti]}, ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} · tuần này đã tích lũy ${fmtMin(cur.totalMin)}`,
     `<button class="btn primary" data-a="focusNote">${ic('pencil', 16)}Ghi nhanh</button>`, true) + `
@@ -681,11 +687,92 @@ function priorityHtml() {
 function taskItem(x) {
   return `<li class="li ${x.done ? 'done' : ''}">
     <button class="ck ${x.done ? 'on' : ''}" data-a="toggleTask" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Hoàn thành ${esc(x.title)}">${ic('check', 15)}</button>
-    <span class="grow t1">${esc(x.title)}</span>
+    <span class="grow"><span class="t1">${esc(x.title)}</span>${stepChip(x)}</span>
     <span class="mins"><input type="number" inputmode="numeric" min="0" step="5" placeholder="0" value="${x.min || ''}" data-c="taskMin" data-id="${x.id}" aria-label="Số phút đã làm"><span class="u">p</span></span>
     <button class="ib" data-a="moveTask" data-id="${x.id}" title="Dời sang ngày hôm sau" aria-label="Dời sang ngày hôm sau">${ic('arrow-right', 16)}</button>
     <button class="ib" data-a="delTask" data-id="${x.id}" title="Xóa" aria-label="Xóa việc">${ic('trash', 16)}</button>
   </li>`;
+}
+
+// ---------- Dự án (series nhiều bước) ----------
+// Mỗi dự án là một mục trong S.series; mỗi bước là một việc trong S.tasks có sid = id dự án.
+// Bước chưa xếp ngày có date rỗng: không hiện ở Hôm nay, không bị tính là quá hạn.
+const findSeries = id => S.series.find(x => x.id === id);
+const seriesSteps = id => S.tasks.filter(x => x.sid === id).sort((a, b) => (a.created || 0) - (b.created || 0));
+function seriesProgress(s) { const steps = seriesSteps(s.id); return { steps, total: steps.length, done: steps.filter(x => x.done).length }; }
+function addStep(sid, title, date) {
+  const x = touch({ id: uid(), title, date: date || '', done: false, min: 0, created: now(), sid, kind: 'step' });
+  S.tasks.push(x);
+  const s = findSeries(sid); if (s && s.status === 'done') { s.status = 'active'; s.doneAt = null; touch(s); }
+  return x;
+}
+function stepChip(x) {
+  const s = x.sid && findSeries(x.sid); if (!s) return '';
+  const p = seriesProgress(s);
+  return `<div class="t2"><span class="chip ok">${esc(s.title)} · ${p.done}/${p.total}</span></div>`;
+}
+function stepRow(x, t) {
+  const when = x.date ? (x.date === t ? 'Hôm nay' : fmtDay(x.date)) : 'Chưa xếp ngày';
+  const late = x.date && x.date < t && !x.done;
+  return `<li class="li ${x.done ? 'done' : ''}">
+    <button class="ck ${x.done ? 'on' : ''}" data-a="toggleTask" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Hoàn thành ${esc(x.title)}">${ic('check', 15)}</button>
+    <span class="grow"><span class="t1">${esc(x.title)}</span><div class="t2 num ${late ? 'down' : ''}">${x.done ? 'Đã xong' : esc(when)}${late ? ' · quá hạn' : ''}</div></span>
+    ${x.done ? '' : `<span class="ib dp" data-a="pickDate" title="Chọn ngày làm" aria-label="Chọn ngày làm">${ic('calendar-plus', 16)}<input type="date" value="${x.date || ''}" data-c="stepDate" data-id="${x.id}" tabindex="-1"></span>
+    ${x.date === t ? '' : `<button class="ib" data-a="stepToday" data-id="${x.id}" title="Làm hôm nay" aria-label="Làm hôm nay">${ic('sun', 16)}</button>`}`}
+    <button class="ib" data-a="delTask" data-id="${x.id}" title="Xóa bước" aria-label="Xóa bước">${ic('trash', 16)}</button>
+  </li>`;
+}
+function seriesPanel(s, t) {
+  const p = seriesProgress(s), next = p.steps.find(x => !x.done), pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+  return `<section class="panel s6" aria-label="${esc(s.title)}">
+    <div class="ph"><h2>${esc(s.title)}</h2><span class="meta num">${p.done}/${p.total}</span>
+      <button class="ib" data-a="renameSeries" data-id="${s.id}" title="Đổi tên" aria-label="Đổi tên dự án">${ic('pencil', 16)}</button>
+      <button class="ib" data-a="delSeries" data-id="${s.id}" title="Xóa dự án" aria-label="Xóa dự án">${ic('trash', 16)}</button></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+    <p class="small ${next ? 'muted' : 'down'}" style="margin:10px 0 4px">${next ? `Kế tiếp: <span style="color:var(--text);font-weight:500">${esc(next.title)}</span>` : p.total ? 'Chưa có bước kế tiếp. Hãy thêm một bước.' : 'Chưa có bước nào. Hãy thêm bước đầu tiên.'}</p>
+    ${p.steps.length ? `<ul class="list">${p.steps.map(x => stepRow(x, t)).join('')}</ul>` : ''}
+    <form data-f="addStep" class="row" style="margin-top:8px"><input type="hidden" name="sid" value="${s.id}">
+      <input type="text" name="title" placeholder="Thêm bước" autocomplete="off" required aria-label="Bước mới của ${esc(s.title)}"><button class="btn">Thêm</button></form>
+    <div class="row" style="margin-top:12px"><span class="grow"></span><button class="btn sm" data-a="seriesDone" data-id="${s.id}">${ic('check', 16)}Hoàn thành dự án</button></div>
+  </section>`;
+}
+function vSeries() {
+  const t = todayStr(), byCreated = (a, b) => (a.created || 0) - (b.created || 0);
+  const act = S.series.filter(s => s.status !== 'done').sort(byCreated);
+  const fin = S.series.filter(s => s.status === 'done').sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const openSteps = S.tasks.filter(x => x.sid && !x.done && findSeries(x.sid)?.status !== 'done').length;
+  return head('Dự án', `${act.length} dự án đang chạy · ${openSteps} bước chưa xong`) + `
+  <div class="grid">
+    <section class="panel s12"><form data-f="addSeries" class="row">
+      <input type="text" name="title" placeholder="Dự án mới, ví dụ: Giải limiting belief" autocomplete="off" required aria-label="Tên dự án mới"><button class="btn primary">Tạo dự án</button></form></section>
+    ${act.map(s => seriesPanel(s, t)).join('') || '<div class="empty s12">Chưa có dự án nào. Việc cần nhiều buổi làm nên là một dự án: chia thành các bước nhỏ, mỗi bước xong trong một buổi.</div>'}
+    ${fin.length ? `<section class="panel s12"><div class="ph"><h2>Đã hoàn thành</h2><span class="meta num">${fin.length}</span></div>
+      <ul class="list">${fin.map(s => { const p = seriesProgress(s); return `<li class="li"><span class="grow"><span class="t1">${esc(s.title)}</span><div class="t2 num">${p.done}/${p.total} bước${s.doneAt ? ' · xong ' + fmtDay(ymd(new Date(s.doneAt))) : ''}</div></span>
+        <button class="btn sm" data-a="seriesReopen" data-id="${s.id}">Mở lại</button>
+        <button class="ib" data-a="delSeries" data-id="${s.id}" title="Xóa dự án" aria-label="Xóa dự án">${ic('trash', 16)}</button></li>`; }).join('')}</ul></section>` : ''}
+  </div>`;
+}
+// Câu hỏi khi nhập hoặc tick một việc: việc đơn hay dự án?
+let KQ = null;   // { stage:'kind', mode:'add'|'tick', title, date, id }
+function kindDlg(q) {
+  return `<h2>${esc(q.title)}</h2>
+  <p class="muted" style="margin:-6px 0 16px">${q.mode === 'tick' ? 'Việc này là việc đơn hay một phần của dự án?' : 'Đây là việc đơn hay dự án?'}</p>
+  <div class="row" style="gap:8px"><button class="btn primary grow" data-a="kindSingle" autofocus>Việc đơn</button><button class="btn grow" data-a="kindProject">Dự án</button></div>`;
+}
+function nextDlg(sid, date, canFinish) {
+  const s = findSeries(sid);
+  return `<h2>Bước tiếp theo của dự án «${esc(s.title)}»?</h2>
+  <form data-f="nextStep"><input type="hidden" name="sid" value="${sid}">
+    <label class="f" style="margin-bottom:12px"><input type="text" name="title" placeholder="Ví dụ: Viết kế hoạch tuần 2" autocomplete="off" autofocus aria-label="Bước tiếp theo"></label>
+    <label class="f">Làm vào ngày<input type="date" name="date" value="${date || ''}"><span class="help">Bỏ trống nếu chưa xếp ngày. Bước sẽ nằm trong tab Dự án.</span></label>
+    <div class="row" style="margin-top:6px">${canFinish ? `<button type="button" class="btn danger" data-a="seriesDone" data-id="${sid}">Dự án đã xong</button>` : ''}<span class="grow"></span>
+      <button type="button" class="btn text" data-a="closeDlg">Để sau</button><button class="btn primary">Thêm bước</button></div>
+  </form>`;
+}
+function askKind(q) { KQ = Object.assign({ stage: 'kind' }, q); openDlg(kindDlg(KQ)); }
+function commitSingle(q) {
+  if (q.mode === 'add') { S.tasks.push(touch({ id: uid(), title: q.title, date: q.date, done: false, min: 0, created: now(), kind: 'single' })); save(); render(); focusTaskInput(q.date); }
+  else { const x = findTask(q.id); if (x) { x.kind = 'single'; touch(x); save(); } }
 }
 
 // ---------- Nhắc nhở ----------
@@ -787,7 +874,7 @@ function vTasks() {
   const ws = addDays(weekStart(new Date()), planOff * 7), days = weekDays(ws), t = todayStr();
   const wk = S.tasks.filter(x => days.includes(x.date));
   const doneN = wk.filter(x => x.done).length;
-  const overdue = S.tasks.filter(x => x.date < t && !x.done).sort((a, b) => a.date.localeCompare(b.date));
+  const overdue = S.tasks.filter(x => x.date && x.date < t && !x.done).sort((a, b) => a.date.localeCompare(b.date));
   return head('Việc trong tuần', `<span class="num">${doneN}/${wk.length}</span> việc đã xong · <span class="num">${fmtMin(wk.reduce((a, x) => a + (+x.min || 0), 0))}</span> đã làm`, weekNav(planOff, 'planNav')) + `
   <div class="grid">
     <div class="s8 stack">
@@ -1365,7 +1452,7 @@ async function syncNow(manual) {
 }
 
 // ---------- Hộp thoại ----------
-function openDlg(html) { const d = $('#dlg'); d.innerHTML = html; d.showModal(); }
+function openDlg(html) { const d = $('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); }
 function closeDlg() { if ($('#dlg').open) $('#dlg').close(); }
 const dlgActs = (ok = 'Lưu', extra = '') => `<div class="row" style="margin-top:6px">${extra}<span class="grow"></span><button type="button" class="btn text" data-a="closeDlg">Hủy</button><button class="btn primary">${ok}</button></div>`;
 function vaultItemDlg(it) {
@@ -1411,12 +1498,39 @@ const A = {
   viewVideo(id) { const v = S.videos.find(x => x.id === id); if (v) openDlg(videoDlg(v)); },
   delVideo(id) { if (confirm('Bỏ video này khỏi danh sách? Note đã ghi trong Obsidian vẫn được giữ.')) { remove('videos', id); save(); render(); } },
   addMin(id) { const e = logEntry(todayStr(), id); e.min = (+e.min || 0) + 15; e.done = true; touch(e); save(); render(); },
-  toggleTask(id) { const x = findTask(id); x.done = !x.done; x.doneAt = x.done ? now() : null; touch(x); save(); render(); },
+  toggleTask(id) {
+    const x = findTask(id); x.done = !x.done; x.doneAt = x.done ? now() : null; touch(x); save(); render();
+    if (!x.done) return;
+    if (x.sid && findSeries(x.sid)) openDlg(nextDlg(x.sid, '', true));   // bước của dự án: hỏi bước tiếp theo
+    else if (!x.kind) askKind({ mode: 'tick', id: x.id, title: x.title });   // việc chưa phân loại: hỏi một lần
+  },
+  kindSingle() { const q = KQ; KQ = null; if (q) commitSingle(q); closeDlg(); },
+  kindProject() {
+    const q = KQ; if (!q) return; KQ = null;
+    const mk = title => { const s = touch({ id: uid(), title, status: 'active', created: now() }); S.series.push(s); return s; };
+    let s, date = '';
+    if (q.mode === 'add') { s = mk(q.title); date = q.date || ''; }
+    else { const x = findTask(q.id); if (!x) return closeDlg(); s = mk(x.title); x.sid = s.id; x.kind = 'step'; touch(x); }
+    save(); render(); openDlg(nextDlg(s.id, date, false));
+  },
+  pickDate(_, b) { try { b.querySelector('input').showPicker?.(); } catch (e) { } },
+  stepToday(id) { const x = findTask(id); x.date = todayStr(); touch(x); save(); render(); toast('Đã đưa vào Hôm nay'); },
+  renameSeries(id) {
+    const s = findSeries(id), v = prompt('Tên dự án', s.title); if (v === null || !v.trim()) return;
+    s.title = v.trim(); touch(s); save(); render();
+  },
+  delSeries(id) {
+    const s = findSeries(id), n = seriesSteps(id).length;
+    if (!confirm(`Xóa dự án «${s.title}» và ${n} bước? Note đã ghi trong Obsidian vẫn được giữ.`)) return;
+    seriesSteps(id).forEach(x => remove('tasks', x.id)); remove('series', id); save(); render();
+  },
+  seriesDone(id) { const s = findSeries(id); s.status = 'done'; s.doneAt = now(); touch(s); save(); closeDlg(); render(); toast(`Đã hoàn thành dự án «${s.title}»`); },
+  seriesReopen(id) { const s = findSeries(id); s.status = 'active'; s.doneAt = null; touch(s); save(); render(); },
   moveTask(id) { const x = findTask(id); x.date = ymd(addDays(parseYmd(x.date), 1)); touch(x); save(); render(); toast(`Đã dời sang ${fmtDay(x.date)}`); },
   togglePrio(id) { const x = S.priorities.find(y => y.id === id); x.done = !x.done; x.doneAt = x.done ? now() : null; touch(x); save(); render(); },
   delPrio(id) { remove('priorities', id); save(); render(); },
   delTask(id) { remove('tasks', id); save(); render(); },
-  rollover() { const t = todayStr(); let n = 0; S.tasks.forEach(x => { if (x.date < t && !x.done) { x.date = t; touch(x); n++; } }); save(); render(); toast(`Đã dời ${n} việc sang hôm nay`); },
+  rollover() { const t = todayStr(); let n = 0; S.tasks.forEach(x => { if (x.date && x.date < t && !x.done) { x.date = t; touch(x); n++; } }); save(); render(); toast(`Đã dời ${n} việc sang hôm nay`); },
   planNav(id) { planOff = id === '0' ? 0 : planOff + Number(id); render(); },
   weekNav(id) { weekOff = id === '0' ? 0 : Math.min(0, weekOff + Number(id)); render(); },
 
@@ -1498,6 +1612,7 @@ const C = {
   projSet(_, el) { S.projects = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; S.projectsU = now(); save(); toast('Đã lưu danh sách dự án'); },
   obsSet(id, el) { OBS[id] = el.value.trim(); lsSet(OBS_KEY, JSON.stringify(OBS)); toast('Đã lưu cài đặt Obsidian'); },
   prioPlan(id, el) { const x = S.priorities.find(y => y.id === id); x.plan = Math.max(0, +el.value || 0); touch(x); save(); render(); },
+  stepDate(id, el) { const x = findTask(id); x.date = el.value || ''; touch(x); save(); render(); },
   taskMin(id, el) { const x = findTask(id); x.min = Math.max(0, +el.value || 0); touch(x); save(); },
   readStatus(id, el) { const r = S.readings.find(x => x.id === id); r.status = el.value; r.finished = r.status === 'done' ? (r.finished || todayStr()) : null; touch(r); save(); render(); }
 };
@@ -1521,7 +1636,17 @@ const F = {
     v.project = fd.get('project') || ''; v.summary = fd.get('summary').trim(); v.mindmap = fd.get('mindmap').trim();
     touch(v); save(); closeDlg(); render(); toast('Đã lưu note video');
   },
-  addTask(fd) { S.tasks.push(touch({ id: uid(), title: fd.get('title').trim(), date: fd.get('date'), done: false, min: 0, created: now() })); save(); render(); focusTaskInput(fd.get('date')); },
+  addTask(fd) { const title = fd.get('title').trim(); if (title) askKind({ mode: 'add', title, date: fd.get('date') }); },
+  addSeries(fd) {
+    const title = fd.get('title').trim(); if (!title) return;
+    const s = touch({ id: uid(), title, status: 'active', created: now() }); S.series.push(s); save(); render(); openDlg(nextDlg(s.id, '', false));
+  },
+  addStep(fd) { const title = fd.get('title').trim(); if (!title || !findSeries(fd.get('sid'))) return; addStep(fd.get('sid'), title, ''); save(); render(); },
+  nextStep(fd) {
+    const title = fd.get('title').trim(); if (!title) return toast('Gõ tên bước, hoặc bấm Để sau');
+    const s = findSeries(fd.get('sid')); if (!s) return closeDlg();
+    addStep(s.id, title, fd.get('date')); save(); closeDlg(); render(); toast(`Đã thêm bước vào «${s.title}»`);
+  },
   addPriority(fd) { const title = fd.get('title').trim(); if (!title) return; S.priorities.push(touch({ id: uid(), title, deadline: fd.get('deadline') || todayStr(), start: fd.get('start') || '', plan: Math.max(0, +fd.get('plan') || 0), done: false, created: now() })); save(); render(); toast('Đã thêm việc ưu tiên'); },
   addNote(fd) { const text = fd.get('text').trim(); if (!text) return; S.notes.push(touch({ id: uid(), text, created: now(), pinned: false })); save(); render(); toast('Đã lưu ghi chú'); },
   saveNote(fd) { const n = S.notes.find(x => x.id === fd.get('id')); n.text = fd.get('text').trim(); touch(n); save(); closeDlg(); render(); },
@@ -1588,6 +1713,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('pointerdown', () => lastActive = now());
 $('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) closeDlg(); });
+$('#dlg').addEventListener('close', () => { const q = KQ; KQ = null; if (q && q.stage === 'kind') commitSingle(q); });
 $('#importFile').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
@@ -1610,7 +1736,7 @@ setInterval(() => {
 setInterval(() => { if (!document.hidden) scheduleSync(0); }, 120e3);
 
 // ---------- Vẽ màn hình ----------
-const VIEWS = { today: vToday, notes: vNotes, tasks: vTasks, reading: vReading, vault: vVault, week: vWeek, settings: vSettings };
+const VIEWS = { today: vToday, notes: vNotes, tasks: vTasks, series: vSeries, reading: vReading, vault: vVault, week: vWeek, settings: vSettings };
 function render() {
   if (!VIEWS[tab]) tab = 'today';
   CH = {};
