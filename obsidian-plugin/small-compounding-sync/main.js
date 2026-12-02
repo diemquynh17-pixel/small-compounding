@@ -17,7 +17,7 @@ const START = '%% small-compounding:start %%';
 const END = '%% small-compounding:end %%';
 const LINE_RE = /^\s*[-*]\s+\[( |x|X)\]\s+(.*?)\s*(?:%%\s*sc:([\w-]+)\s*%%)?\s*$/;
 const COLLS = ['notes', 'tasks', 'readings', 'reminders', 'videos', 'series'];
-const DEFAULTS = { token: '', pass: '', gistId: '', folder: '', format: '', heading: 'Việc hôm nay', interval: 60, lastWritten: {}, videos: true, videoFiles: {}, series: true, taskFolder: 'TaskNotes/Tasks', seriesFiles: {}, stepFiles: {} };
+const DEFAULTS = { token: '', pass: '', gistId: '', folder: '', format: '', heading: 'Việc hôm nay', interval: 60, lastWritten: {}, videos: true, videoFiles: {}, series: true, taskFolder: 'TaskNotes/Tasks', seriesFiles: {}, stepFiles: {}, attachFolder: 'Small Compounding/Attachments', imgFiles: {} };
 
 // ---------- Mã hóa (giống hệt app) ----------
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -128,6 +128,15 @@ function videoMarkdown(v, state, projLink) {
 // ---------- Dự án (series): note dự án và TaskNote cho từng bước ----------
 const SERIES_START = '%% small-compounding:series:start %%';
 const SERIES_END = '%% small-compounding:series:end %%';
+// Hình trong ghi chú dự án nằm trong s.nh (HTML) dạng <img src="data:..." data-i="mã">; note Markdown tham chiếu ![[sc-mã.đuôi]].
+function extractImages(nh) {
+  const out = [];
+  for (const tag of String(nh || '').match(/<img\b[^>]*>/gi) || []) {
+    const m = tag.match(/src="data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=]+)"/i), id = (tag.match(/data-i="([a-z0-9]+)"/) || [])[1];
+    if (m && id) out.push({ id, ext: m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase(), b64: m[2] });
+  }
+  return out;
+}
 const noExt = p => String(p).replace(/\.md$/, '');
 const dirOf = p => p.split('/').slice(0, -1).join('/');
 const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
@@ -210,7 +219,7 @@ class SmallCompoundingSync extends Plugin {
     this.registerEvent(this.app.vault.on('rename', (f, old) => {
       if (this.selfRename) return;
       let dirty = false;
-      for (const m of [this.settings.videoFiles, this.settings.seriesFiles, this.settings.stepFiles]) for (const r of Object.values(m || {})) if (r.path === old) { r.path = f.path; r.moved = true; dirty = true; }
+      for (const m of [this.settings.videoFiles, this.settings.seriesFiles, this.settings.stepFiles, this.settings.imgFiles]) for (const r of Object.values(m || {})) if (r.path === old) { r.path = f.path; r.moved = true; dirty = true; }
       if (dirty) this.saveSettings();
     }));
     this.registerEvent(this.app.workspace.on('file-open', f => { if (f && f.path === this.dailyPath()) this.sync(false); }));
@@ -319,6 +328,14 @@ class SmallCompoundingSync extends Plugin {
           if (text !== cur) { await vault.modify(file, text); out.updated++; }
           if (stableJson(nf) !== stableJson(rec.f)) { rec.f = nf; dirty = true; }
         }
+      }
+      // 1b. Hình trong ghi chú -> file ảnh (tạo lại nếu file đã bị xóa)
+      const imgs = st.imgFiles || (st.imgFiles = {}), attach = normalizePath((st.attachFolder || 'Small Compounding/Attachments').replace(/^\/+|\/+$/g, ''));
+      for (const im of extractImages(s.nh)) {
+        const have = imgs[im.id]; if (have && vault.getAbstractFileByPath(have.path)) continue;
+        const path = normalizePath(`${attach}/sc-${im.id}.${im.ext}`);
+        if (!vault.getAbstractFileByPath(path)) { await this.ensureFolder(attach); await vault.createBinary(path, unb64(im.b64).buffer); out.created++; }
+        imgs[im.id] = { path }; dirty = true;
       }
       // 2. Dự án -> note dự án
       const stepPathOf = id => tf[id] && tf[id].path;
@@ -462,10 +479,12 @@ class SettingTab extends PluginSettingTab {
       .addToggle(t => t.setValue(s.series !== false).onChange(async v => { s.series = v; await this.plugin.saveSettings(); }));
     new Setting(containerEl).setName('Thư mục TaskNotes').setDesc('Nơi lưu note cho từng bước. Đặt trùng thư mục tác vụ của plugin TaskNotes (mặc định TaskNotes/Tasks).')
       .addText(t => t.setPlaceholder('TaskNotes/Tasks').setValue(s.taskFolder).onChange(async v => { s.taskFolder = v.trim() || DEFAULTS.taskFolder; await this.plugin.saveSettings(); }));
+    new Setting(containerEl).setName('Thư mục hình ảnh').setDesc('Hình bạn chèn trong ghi chú dự án được lưu ở đây, tên sc-<mã>.jpg.')
+      .addText(t => t.setPlaceholder('Small Compounding/Attachments').setValue(s.attachFolder).onChange(async v => { s.attachFolder = v.trim() || DEFAULTS.attachFolder; await this.plugin.saveSettings(); }));
     new Setting(containerEl).addButton(b => b.setButtonText('Đồng bộ ngay').setCta().onClick(() => this.plugin.sync(true)))
       .addButton(b => b.setButtonText('Ngắt kết nối').onClick(async () => { Object.assign(s, { token: '', pass: '', gistId: '' }); await this.plugin.saveSettings(); this.display(); }));
   }
 }
 
 module.exports = SmallCompoundingSync;
-module.exports._test = { parseBlock, writeBlock, applyEdits, blockText, parsePair, videoMarkdown, safeName, stepMarkdown, stepFields, projectBlock, newProjectMarkdown, updateProjectText, fmGet, fmSet };
+module.exports._test = { parseBlock, writeBlock, applyEdits, blockText, parsePair, videoMarkdown, safeName, stepMarkdown, stepFields, projectBlock, newProjectMarkdown, updateProjectText, fmGet, fmSet, extractImages };

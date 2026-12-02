@@ -11,12 +11,12 @@ File này tóm tắt những gì đã làm trong phiên cloud trước, để m�
 - Repo: https://github.com/diemquynh17-pixel/small-compounding (nhánh `main`, đẩy lên là GitHub Pages tự cập nhật)
 - App đang chạy: https://diemquynh17-pixel.github.io/small-compounding/
 - Là một PWA, chỉ có HTML/CSS/JS thuần, không có bước build: `index.html` (toàn bộ app), `sw.js` (bộ nhớ đệm offline), `icons.js` (Tabler Icons), `fonts/` (Be Vietnam Pro, Newsreader), `obsidian-plugin/`.
-- **Mỗi lần sửa app: tăng `CACHE` trong `sw.js`** (hiện là `sc-v11`), nếu không điện thoại sẽ giữ bản cũ.
+- **Mỗi lần sửa app: tăng `CACHE` trong `sw.js`** (hiện là `sc-v12`), nếu không điện thoại sẽ giữ bản cũ.
 - Chức năng: Hôm nay (Daily check thói quen, việc hôm nay, nhắc nhở, ghi nhanh), Việc trong tuần, Ghi chú (#tag), Sách, Tổng kết tuần (so sánh với tuần trước, biểu đồ "Lãi kép"), két Mật khẩu (AES-256-GCM, PBKDF2 600k), Cài đặt.
 - Giao diện theo **taste-skill** (github.com/Leonxlnx/taste-skill), style *editorial-greeting*: màu xanh lá `#2f7a55` đặt trên dữ liệu và một nút chính; không emoji; panel một tông, không bóng đổ; có chế độ tối.
 
 ### Dữ liệu (localStorage `small-compounding.v1`)
-`{ v, habits[{id,name,target}], habitsU, logs{ 'YYYY-MM-DD': { habitId: {done, min, u} } }, tasks[{id,title,date,done,doneAt,min,created,u, sid?,kind?}], series[{id,title,status:'active'|'done',created,doneAt,notes,u}], notes[{id,text,created,pinned,u}], readings[...], reminders[...], vault{salt,iter,iv,ct,u}, del{ id: thờiĐiểmXóa } }`
+`{ v, habits[{id,name,target}], habitsU, logs{ 'YYYY-MM-DD': { habitId: {done, min, u} } }, tasks[{id,title,date,done,doneAt,min,created,u, sid?,kind?}], series[{id,title,status:'active'|'done',created,doneAt,notes,nh,u}], notes[{id,text,created,pinned,u}], readings[...], reminders[...], vault{salt,iter,iv,ct,u}, del{ id: thờiĐiểmXóa } }`
 - Mọi thay đổi phải đặt `u = Date.now()`; xóa thì ghi `del[id]`. Khi gộp dữ liệu, bản ghi có `u` lớn hơn thắng; mục bị xóa có `del[id] >= u` thì bỏ.
 
 ### Dự án (series)
@@ -56,3 +56,9 @@ Sau đó người dùng làm trong Obsidian: Settings → Community plugins → 
 2. Có thể nối với TaskNotes: tạo TaskNote cho từng việc thay vì checkbox. Cần đọc định dạng TaskNotes trong vault trước và hỏi người dùng.
 3. Kiểm tra iPhone đã đồng bộ được chưa (đã thêm mã kết nối và chức năng tự tìm đúng gist).
 4. Mọi thay đổi app: thử bằng Playwright (giả lập api.github.com), tăng `CACHE` trong `sw.js`, commit vào repo `small-compounding`, không đưa bí mật vào commit.
+
+## Ghi chú dự án dạng rich text
+- `richtext.js` (global `RTX`): sanitizer allowlist, `toMarkdown` (HTML → Markdown Obsidian), `viewHtml`, `createEditor` (thanh công cụ + bảng + ảnh) dựa trên Squire 2.4.11 (MIT) trong `vendor/squire.js`.
+- `series[].nh` = HTML đã làm sạch (nguồn chính, ảnh nhúng base64 nén JPEG); `series[].notes` = Markdown suy ra, ghi cùng lúc trong `saveRT`.
+- Plugin: `extractImages(nh)` ghi ảnh thành `sc-<id>.<ext>` vào `attachFolder` (`imgFiles` lưu bản ghi). Markdown dùng `![[sc-id.jpg|width]]`.
+- Chưa thử trên iOS Safari thật và Obsidian thật (chỉ Chromium + vault giả).

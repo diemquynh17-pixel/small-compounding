@@ -192,8 +192,39 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 .bar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .25s}
 .dp{position:relative}
 .dp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
-.sn{width:100%;min-height:220px;resize:vertical;line-height:22px}
-.notes{white-space:pre-wrap;overflow-wrap:anywhere;line-height:23px}
+.rt-view,.rt-edit{overflow-wrap:anywhere;line-height:24px;font-size:16px}
+.rt-view>div,.rt-edit>div,.rt-view>p,.rt-edit>p{min-height:24px}
+.rt-view a,.rt-edit a{color:var(--accent-deep);text-decoration:underline}
+.rt-view img,.rt-edit img{max-width:100%;height:auto;border-radius:8px;display:block;margin:6px 0}
+.rt-view table,.rt-edit table{border-collapse:collapse;margin:8px 0;max-width:100%}
+.rt-view th,.rt-view td,.rt-edit th,.rt-edit td{border:1px solid var(--control);padding:6px 10px;min-width:56px;vertical-align:top;text-align:left}
+.rt-view th,.rt-edit th{background:var(--active);font-weight:600}
+.rt-view ul,.rt-edit ul,.rt-view ol,.rt-edit ol{padding-left:24px;margin:4px 0}
+.rt-view blockquote,.rt-edit blockquote{margin:6px 0;padding-left:12px;border-left:3px solid var(--control);color:var(--muted)}
+.rt-view hr,.rt-edit hr{border:0;border-top:1px solid var(--rule);margin:10px 0}
+.rt-view code,.rt-edit code{background:var(--active);padding:1px 5px;border-radius:6px;font-size:.92em}
+.rt-view [style*="background"],.rt-edit [style*="background"]{color:#1c1f1b;border-radius:3px}
+.rt-view [style*="background"][style*="color"],.rt-edit [style*="background"][style*="color"]{color:inherit}
+.rt{position:relative}
+.rt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding-bottom:8px}
+.rt-bar[hidden],.rt-pop[hidden]{display:none}
+.rt-tt{padding:6px 8px;margin-bottom:8px;background:var(--accent-soft);border-radius:10px}
+.rt .lbl{font-size:12px;color:var(--muted);margin:0 4px}
+.rt .sep{width:1px;height:20px;background:var(--rule);margin:0 2px}
+.rt .tb{height:32px;min-width:32px;padding:0 9px;border:1px solid var(--control);border-radius:9px;background:var(--raised);color:var(--text);font-size:13px;cursor:pointer;white-space:nowrap}
+.rt select.tb{padding:0 4px;width:auto}
+.rt .tb:hover{border-color:var(--accent)}
+.rt .tb.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+.rt .tb .ac{font-weight:700;border-bottom:3px solid #c0392b;line-height:15px;display:inline-block}
+.rt .tb .hl{background:#fff2a8;color:#1c1f1b;padding:0 3px;border-radius:3px}
+.rt-pop{position:absolute;z-index:6;left:0;top:44px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:300px;padding:10px;background:var(--ground);border:1px solid var(--control);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.rt-pop .sw{width:28px;height:28px;border-radius:999px;border:1.5px solid rgba(0,0,0,.18);cursor:pointer;padding:0}
+.rt-pop .grid6{display:grid;grid-template-columns:repeat(6,24px);gap:3px}
+.rt-pop .gc{width:24px;height:24px;border:1px solid var(--control);border-radius:4px;background:var(--raised);cursor:pointer;padding:0}
+.rt-pop .gc.on{background:var(--accent-soft);border-color:var(--accent)}
+.rt-pop .lbl{flex-basis:100%;margin:6px 0 0}
+.rt-edit{min-height:240px;padding:12px 14px;border:1px solid var(--control);border-radius:12px;background:var(--raised);outline:none}
+.rt-edit:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .li .t2 .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- Daily check ---------- */
@@ -335,6 +366,8 @@ dialog h2{font-size:18px;line-height:24px;font-weight:600;margin-bottom:16px}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="icons.js"></script>
+<script src="vendor/squire.js"></script>
+<script src="richtext.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -741,29 +774,45 @@ function seriesStepsPanel(s, t) {
     <div class="row" style="margin-top:12px"><span class="grow"></span><button class="btn sm" data-a="seriesDone" data-id="${s.id}">${ic('check', 16)}Hoàn thành dự án</button></div>
   </section>`;
 }
-// Ghi chú của dự án: văn bản thường, link https://..., [chữ](https://...) và [[note Obsidian]] đều bấm được.
-const noteEdit = new Set();   // dự án đang ở chế độ sửa ghi chú
-function noteHtml(t) {
-  const re = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)|\[\[([^\]\n]+)\]\]/g;
-  let out = '', i = 0, m;
-  while ((m = re.exec(t))) {
-    out += esc(t.slice(i, m.index)); i = m.index + m[0].length;
-    if (m[1]) out += `<a href="${esc(m[2])}" target="_blank" rel="noopener">${esc(m[1])}</a>`;
-    else if (m[3]) { const url = m[3].replace(/[.,;:!?)]+$/, ''); i -= m[3].length - url.length; out += `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`; }
-    else { const name = m[4].split('|')[0].split('#')[0].trim(); out += `<a href="obsidian://open?vault=${encodeURIComponent(OBS.vault)}&file=${encodeURIComponent(name)}">${esc(m[4].split('|').pop())}</a>`; }
-  }
-  return out + esc(t.slice(i));
-}
+// Ghi chú của dự án: soạn thảo có định dạng (đậm, màu, nền, cỡ chữ, bảng, hình, link). Lưu HTML đã lọc ở s.nh
+// và bản Markdown cho Obsidian ở s.notes (plugin đọc s.notes và các hình trong s.nh).
+let RT = null;   // trình soạn thảo đang mở: { id, wrap, sq, getHtml, destroy }
 function seriesNotesPanel(s) {
-  const editing = noteEdit.has(s.id) || !s.notes;
+  const editing = RT && RT.id === s.id;
+  const view = s.nh ? RTX.viewHtml(s.nh, OBS.vault) : (s.notes ? RTX.viewHtml(RTX.plainToHtml(s.notes), OBS.vault) : '');
   return `<section class="panel s6" aria-label="Ghi chú ${esc(s.title)}">
     <div class="ph"><h2>Ghi chú</h2><span class="grow"></span>
-      ${editing ? `<button class="btn sm" data-a="noteDone" data-id="${s.id}">Xong</button>` : `<button class="ib" data-a="noteEdit" data-id="${s.id}" title="Sửa ghi chú" aria-label="Sửa ghi chú">${ic('pencil', 16)}</button>`}</div>
-    ${editing
-      ? `<textarea class="sn" id="sn-${s.id}" data-c="seriesNotes" data-id="${s.id}" placeholder="Thông tin, lưu ý, link (https://…), [[tên note Obsidian]]…" aria-label="Ghi chú dự án ${esc(s.title)}">${esc(s.notes || '')}</textarea>
-         <p class="muted small" style="margin-top:6px">Tự lưu. Link https://… và [[note Obsidian]] sẽ bấm được sau khi bấm Xong.</p>`
-      : `<div class="notes">${noteHtml(s.notes)}</div>`}
+      ${editing ? `<button class="btn sm" data-a="noteDone" data-id="${s.id}">Xong</button>`
+        : `<button class="${view ? 'ib' : 'btn sm'}" data-a="noteEdit" data-id="${s.id}" title="Sửa ghi chú" aria-label="Sửa ghi chú">${view ? ic('pencil', 16) : 'Viết ghi chú'}</button>`}</div>
+    ${editing ? `<div id="rt-slot" data-id="${s.id}"></div><p class="muted small" style="margin-top:8px">Tự lưu khi bạn gõ. Ghi chú này được ghi sang note dự án trong Obsidian.</p>`
+      : view ? `<div class="rt-view">${view}</div>` : `<div class="empty">Chưa có ghi chú. Bấm Viết ghi chú để lưu thông tin, lưu ý, link, bảng, hình ảnh.</div>`}
   </section>`;
+}
+function imagesSize() { return S.series.reduce((a, s) => a + (s.nh || '').length, 0); }
+function saveRT() {
+  if (!RT) return;
+  const s = findSeries(RT.id); if (!s) return;
+  const html = RT.getHtml(); if ((s.nh || '') === html && s.nh !== undefined) return;
+  if (!html && !s.nh && !s.notes) return;
+  s.nh = html; s.notes = RTX.toMarkdown(html); touch(s); save();
+}
+function startEdit(id) {
+  stopEdit();
+  const s = findSeries(id); if (!s) return;
+  const ed = RTX.createEditor({ html: s.nh ?? RTX.plainToHtml(s.notes), onInput: saveRT, toast,
+    onImage: () => { const mb = imagesSize() / 1e6; if (mb > 2.5) toast(`Ghi chú và hình đã chiếm khoảng ${mb.toFixed(1)} MB. Trình duyệt giới hạn khoảng 5 MB, hãy giữ ít hình hoặc xóa bớt.`); } });
+  RT = Object.assign({ id }, ed);
+  render(); RT.focus();
+}
+function stopEdit() { if (!RT) return; saveRT(); RT.destroy(); RT = null; }
+function mountRT(range) {
+  if (!RT) return;
+  const slot = $('#rt-slot'); if (!slot || slot.dataset.id !== RT.id) return;
+  slot.replaceWith(RT.wrap);
+  if (range) {   // chuyển chỗ làm mất con trỏ: dựng lại vùng chọn từ vị trí đã ghi
+    try { const r = document.createRange(); r.setStart(range.sc, range.so); r.setEnd(range.ec, range.eo); RT.sq.setSelection(r); } catch (e) { }
+    RT.focus();
+  }
 }
 function vSeries() {
   const t = todayStr(), byCreated = (a, b) => (a.created || 0) - (b.created || 0);
@@ -1501,7 +1550,7 @@ function vaultItemDlg(it) {
 // ---------- Hành động (bấm nút) ----------
 const findTask = id => S.tasks.find(x => x.id === id);
 const A = {
-  tab(id) { tab = id; lsSet('sc.tab', id); render(); window.scrollTo(0, 0); },
+  tab(id) { stopEdit(); tab = id; lsSet('sc.tab', id); render(); window.scrollTo(0, 0); },
   focusNote() { const el = $('#quickNote'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } },
   toggleHabit(id) {
     const e = logEntry(todayStr(), id); e.done = !e.done;
@@ -1551,11 +1600,12 @@ const A = {
   delSeries(id) {
     const s = findSeries(id), n = seriesSteps(id).length;
     if (!confirm(`Xóa dự án «${s.title}» và ${n} bước? Note đã ghi trong Obsidian vẫn được giữ.`)) return;
+    if (RT && RT.id === id) { RT.destroy(); RT = null; }
     seriesSteps(id).forEach(x => remove('tasks', x.id)); remove('series', id); save(); render();
   },
   seriesDone(id) { const s = findSeries(id); s.status = 'done'; s.doneAt = now(); touch(s); save(); closeDlg(); render(); toast(`Đã hoàn thành dự án «${s.title}»`); },
-  noteEdit(id) { noteEdit.add(id); render(); $('#sn-' + id)?.focus(); },
-  noteDone(id) { const el = $('#sn-' + id); if (el) C.seriesNotes(id, el); noteEdit.delete(id); render(); },
+  noteEdit(id) { startEdit(id); },
+  noteDone() { stopEdit(); render(); },
   seriesReopen(id) { const s = findSeries(id); s.status = 'active'; s.doneAt = null; touch(s); save(); render(); },
   moveTask(id) { const x = findTask(id); x.date = ymd(addDays(parseYmd(x.date), 1)); touch(x); save(); render(); toast(`Đã dời sang ${fmtDay(x.date)}`); },
   togglePrio(id) { const x = S.priorities.find(y => y.id === id); x.done = !x.done; x.doneAt = x.done ? now() : null; touch(x); save(); render(); },
@@ -1643,7 +1693,6 @@ const C = {
   projSet(_, el) { S.projects = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; S.projectsU = now(); save(); toast('Đã lưu danh sách dự án'); },
   obsSet(id, el) { OBS[id] = el.value.trim(); lsSet(OBS_KEY, JSON.stringify(OBS)); toast('Đã lưu cài đặt Obsidian'); },
   prioPlan(id, el) { const x = S.priorities.find(y => y.id === id); x.plan = Math.max(0, +el.value || 0); touch(x); save(); render(); },
-  seriesNotes(id, el) { const s = findSeries(id); if (!s || (s.notes || '') === el.value) return; s.notes = el.value; touch(s); save(); },
   stepDate(id, el) { const x = findTask(id); x.date = el.value || ''; touch(x); save(); render(); },
   taskMin(id, el) { const x = findTask(id); x.min = Math.max(0, +el.value || 0); touch(x); save(); },
   readStatus(id, el) { const r = S.readings.find(x => x.id === id); r.status = el.value; r.finished = r.status === 'done' ? (r.finished || todayStr()) : null; touch(r); save(); render(); }
@@ -1735,9 +1784,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el.dataset.id, el); });
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-f]'); if (!f) return; e.preventDefault(); F[f.dataset.f](new FormData(f), f); });
-let snT;
 document.addEventListener('input', e => {
-  if (e.target.dataset?.c === 'seriesNotes') { const el = e.target; clearTimeout(snT); snT = setTimeout(() => C.seriesNotes(el.dataset.id, el), 700); }
   if (e.target.id === 'noteQ') { noteQuery = e.target.value; $('#noteList').innerHTML = noteListHtml(); }
   if (e.target.id === 'vaultQ') { vaultQuery = e.target.value; $('#vaultList').innerHTML = vaultListHtml(); }
 });
@@ -1759,7 +1806,7 @@ $('#importFile').addEventListener('change', async e => {
 });
 // Tự khóa két khi rời app hoặc sau 3 phút không thao tác; đồng bộ khi quay lại.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (V) { lockVault(); if (tab === 'vault') render(); } return; }
+  if (document.hidden) { saveRT(); if (V) { lockVault(); if (tab === 'vault') render(); } return; }
   checkReminders(); render(); scheduleSync(300);
 });
 window.addEventListener('online', () => scheduleSync(500));
@@ -1774,8 +1821,11 @@ const VIEWS = { today: vToday, notes: vNotes, tasks: vTasks, series: vSeries, re
 function render() {
   if (!VIEWS[tab]) tab = 'today';
   CH = {};
+  let keep = null;
+  if (RT && RT.wrap.contains(document.activeElement)) { const r = RT.sq.getSelection(); keep = { sc: r.startContainer, so: r.startOffset, ec: r.endContainer, eo: r.endOffset }; }
   renderShell();
   $('#view').innerHTML = VIEWS[tab]();
+  mountRT(keep);
   drawCharts();
 }
 render();

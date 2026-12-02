@@ -85,8 +85,16 @@ Việc cần nhiều buổi làm nên là một **dự án**: chia thành các *
 - **Tick một bước của dự án**: app hỏi *Bước tiếp theo?* (kèm nút **Dự án đã xong**).
 - Bước đã có ngày hôm nay sẽ hiện ở **Việc hôm nay**, kèm chip tên dự án và tiến độ (ví dụ `2/6`). Bước chưa xếp ngày không hiện ở Hôm nay và không bị tính là quá hạn. Trong tab Dự án, bấm biểu tượng lịch để chọn ngày hoặc biểu tượng mặt trời để làm ngay hôm nay.
 
-### Ghi chú của dự án
-Bên phải bảng các bước có bảng **Ghi chú** để lưu thông tin, lưu ý, link. Gõ là tự lưu. Bấm **Xong** để xem dạng đọc, trong đó `https://...`, `[chữ](https://...)` và `[[tên note Obsidian]]` đều bấm được (link `[[...]]` mở note trong vault đã đặt ở Cài đặt → Obsidian). Bấm biểu tượng bút để sửa lại.
+### Ghi chú của dự án (có thanh công cụ định dạng)
+Bên phải bảng các bước có bảng **Ghi chú**. Bấm **Viết ghi chú** (hoặc biểu tượng bút) để mở thanh công cụ:
+- **B / I / U / S**: đậm, nghiêng, gạch chân, gạch ngang.
+- **Cỡ chữ**: Nhỏ, Thường, Lớn, Rất lớn. **A**: màu chữ. **ab**: tô nổi bật (highlight).
+- **Danh sách**, **1. Số**, **Link**, **Hình** (chọn ảnh từ máy, tự nén nhỏ; cũng dán hoặc kéo thả ảnh được), **Bảng** (chọn số hàng × cột; khi con trỏ nằm trong bảng sẽ hiện thanh thêm/xóa hàng, cột).
+- Nút **Xóa định dạng** và **hoàn tác / làm lại**.
+Gõ là tự lưu. Bấm **Xong** để xem dạng đọc (link và `[[tên note]]` bấm được).
+
+**Sang Obsidian:** ghi chú tự chuyển thành Markdown trong khối `%% small-compounding:notes %%` của note dự án (đậm, nghiêng, bảng, danh sách là Markdown thường; màu, cỡ chữ là thẻ `<span style>`; highlight vàng mặc định thành `==chữ==`). Ảnh được lưu vào `Small Compounding/Attachments/sc-….jpg` (đổi thư mục ở Cài đặt plugin → Thư mục hình ảnh). Các TaskNote bước đã liên kết với note dự án. Một chiều: sửa trong khối này bên Obsidian sẽ bị ghi đè lần sync sau; viết ngoài khối thì được giữ.
+**Lưu ý:** ảnh nằm trong dữ liệu của app (giới hạn bộ nhớ trình duyệt ~5 MB), nên chỉ chèn vài ảnh; app sẽ cảnh báo khi vượt ~2,5 MB. Cần cập nhật plugin Obsidian (`main.js` mới) để ảnh và định dạng sang vault.
 
 ### Dự án trong Obsidian (một chiều: app → Obsidian)
 Cần cập nhật plugin Small Compounding Sync (tải lại `main.js` như phần cài đặt ở trên). Sau đó:
