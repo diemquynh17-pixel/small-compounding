@@ -188,6 +188,26 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--active);color:var(--muted);font-size:12px;white-space:nowrap;flex:none}
 .chip.ok{background:var(--accent-soft);color:var(--accent-deep)}
 .chip.bad{background:var(--neg-soft);color:var(--neg-ink)}
+/* Dự án: danh sách thẻ + trang chi tiết */
+.pj-list{display:grid;gap:12px}
+.pj{display:flex;align-items:stretch;gap:4px;background:var(--surface);border-radius:var(--radius-card);padding:16px 10px 16px 6px;border-left:6px solid var(--pc,var(--accent));cursor:pointer}
+.pj .dg{flex:none;width:30px;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none}
+.pj-b{flex:1;min-width:0}
+.pj h3{font-size:22px;line-height:28px;font-weight:700;color:var(--pc,var(--text));overflow-wrap:anywhere;margin-bottom:4px}
+.pj .bar i,.pd .bar i{background:var(--pc,var(--accent))}
+.pj .bar{margin:10px 0 0}
+.pj-ghost{opacity:.4}
+.pd-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.pd-t{flex:1;min-width:0;font-size:30px;line-height:38px;font-weight:700;color:var(--pc,var(--text));overflow-wrap:anywhere}
+.pd{margin-bottom:var(--gap)}
+.tabs.pd-tabs{display:none;margin:14px 0 4px}
+@media (max-width:759px){.tabs.pd-tabs{display:flex}.grid[data-p=steps] .pane-notes,.grid[data-p=notes] .pane-steps{display:none}.pd-t{font-size:26px;line-height:32px}}
+.pane-notes .rt-view{max-height:70vh;overflow:auto}
+.sws{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 16px}
+.sws button{width:40px;height:40px;border-radius:999px;border:3px solid transparent;cursor:pointer;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sws button.on{border-color:var(--text)}
+.sws button.none{background:var(--active);color:var(--muted);font-size:12px}
+.dn{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);padding:8px 0;cursor:pointer;font:inherit}
 .bar{height:6px;border-radius:999px;background:var(--active);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .25s}
 .dp{position:relative}
@@ -368,6 +388,7 @@ dialog h2{font-size:18px;line-height:24px;font-weight:600;margin-bottom:16px}
 <script src="icons.js"></script>
 <script src="vendor/squire.js"></script>
 <script src="richtext.js"></script>
+<script src="vendor/sortable.min.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -757,22 +778,56 @@ function stepRow(x, t) {
     <button class="ib" data-a="delTask" data-id="${x.id}" title="Xóa bước" aria-label="Xóa bước">${ic('trash', 16)}</button>
   </li>`;
 }
-function seriesPanel(s, t) {
-  return seriesStepsPanel(s, t) + seriesNotesPanel(s);
-}
+const PCOLS = ['#e5484d', '#f76b15', '#d9a400', '#30a46c', '#12a594', '#3e63dd', '#8e4ec6', '#d6409f'];
+let PV = lsGet('sc.pv') || null;      // dự án đang mở (null = danh sách)
+let PTAB = 'steps';                   // tab trên điện thoại: steps | notes
+const DONEOPEN = new Set();           // dự án đang mở mục "Đã xong"
+const pcol = s => s.col ? `style="--pc:${esc(s.col)}"` : '';
+const ordKey = s => s.ord ?? Infinity;
+const actSeries = () => S.series.filter(s => s.status !== 'done').sort((a, b) => ordKey(a) - ordKey(b) || (a.created || 0) - (b.created || 0));
 function seriesStepsPanel(s, t) {
-  const p = seriesProgress(s), next = p.steps.find(x => !x.done), pct = p.total ? Math.round(p.done / p.total * 100) : 0;
-  return `<section class="panel s6" aria-label="${esc(s.title)}">
-    <div class="ph"><h2>${esc(s.title)}</h2><span class="meta num">${p.done}/${p.total}</span>
+  const p = seriesProgress(s), next = p.steps.find(x => !x.done);
+  const open = p.steps.filter(x => !x.done), dn = p.steps.filter(x => x.done), showDn = DONEOPEN.has(s.id);
+  return `<section class="panel s6 pane-steps" aria-label="Các bước của ${esc(s.title)}">
+    <div class="ph"><h2>Các bước</h2><span class="meta num">${p.done}/${p.total}</span></div>
+    <p class="small ${next ? 'muted' : 'down'}" style="margin:0 0 4px">${next ? `Kế tiếp: <span style="color:var(--text);font-weight:500">${esc(next.title)}</span>` : p.total ? 'Chưa có bước kế tiếp. Hãy thêm một bước.' : 'Chưa có bước nào. Hãy thêm bước đầu tiên.'}</p>
+    ${open.length ? `<ul class="list">${open.map(x => stepRow(x, t)).join('')}</ul>` : ''}
+    <form data-f="addStep" class="row" style="margin-top:8px"><input type="hidden" name="sid" value="${s.id}">
+      <input type="text" name="title" placeholder="Thêm bước" autocomplete="off" required aria-label="Bước mới của ${esc(s.title)}"><button class="btn">Thêm</button></form>
+    ${dn.length ? `<button class="dn" data-a="toggleDone" data-id="${s.id}" aria-expanded="${showDn}">${ic(showDn ? 'chevron-down' : 'chevron-right', 16)}Đã xong (${dn.length})</button>${showDn ? `<ul class="list">${dn.map(x => stepRow(x, t)).join('')}</ul>` : ''}` : ''}
+    <div class="row" style="margin-top:12px"><span class="grow"></span><button class="btn sm" data-a="seriesDone" data-id="${s.id}">${ic('check', 16)}Hoàn thành dự án</button></div>
+  </section>`;
+}
+function seriesDetail(s, t) {
+  const p = seriesProgress(s), pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+  return `<div class="pd" ${pcol(s)}>
+    <div class="pd-h"><button class="ib" data-a="pjBack" title="Về danh sách dự án" aria-label="Về danh sách dự án">${ic('arrow-left')}</button>
+      <h2 class="pd-t">${esc(s.title)}</h2>
+      <button class="ib" data-a="pjColor" data-id="${s.id}" title="Đổi màu" aria-label="Đổi màu dự án">${ic('palette', 18)}</button>
       <button class="ib" data-a="renameSeries" data-id="${s.id}" title="Đổi tên" aria-label="Đổi tên dự án">${ic('pencil', 16)}</button>
       <button class="ib" data-a="delSeries" data-id="${s.id}" title="Xóa dự án" aria-label="Xóa dự án">${ic('trash', 16)}</button></div>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
-    <p class="small ${next ? 'muted' : 'down'}" style="margin:10px 0 4px">${next ? `Kế tiếp: <span style="color:var(--text);font-weight:500">${esc(next.title)}</span>` : p.total ? 'Chưa có bước kế tiếp. Hãy thêm một bước.' : 'Chưa có bước nào. Hãy thêm bước đầu tiên.'}</p>
-    ${p.steps.length ? `<ul class="list">${p.steps.map(x => stepRow(x, t)).join('')}</ul>` : ''}
-    <form data-f="addStep" class="row" style="margin-top:8px"><input type="hidden" name="sid" value="${s.id}">
-      <input type="text" name="title" placeholder="Thêm bước" autocomplete="off" required aria-label="Bước mới của ${esc(s.title)}"><button class="btn">Thêm</button></form>
-    <div class="row" style="margin-top:12px"><span class="grow"></span><button class="btn sm" data-a="seriesDone" data-id="${s.id}">${ic('check', 16)}Hoàn thành dự án</button></div>
-  </section>`;
+    <div class="tabs pd-tabs" role="tablist"><button role="tab" data-a="pjTab" data-t="steps" class="${PTAB === 'steps' ? 'on' : ''}">Các bước</button><button role="tab" data-a="pjTab" data-t="notes" class="${PTAB === 'notes' ? 'on' : ''}">Ghi chú</button></div>
+  </div>
+  <div class="grid" data-p="${PTAB}">${seriesStepsPanel(s, t)}${seriesNotesPanel(s)}</div>`;
+}
+function seriesCard(s) {
+  const p = seriesProgress(s), next = p.steps.find(x => !x.done), pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+  return `<div class="pj" data-id="${s.id}" data-a="pjOpen" ${pcol(s)} role="button" tabindex="0" aria-label="Mở dự án ${esc(s.title)}">
+    <span class="dg" aria-hidden="true" title="Kéo để sắp xếp">${ic('grip-vertical', 20)}</span>
+    <div class="pj-b"><h3>${esc(s.title)}</h3>
+      <div class="small muted"><span class="num">${p.done}/${p.total} bước</span>${next ? ` · Kế tiếp: <span style="color:var(--text)">${esc(next.title)}</span>` : p.total ? ' · Chưa có bước kế tiếp' : ' · Chưa có bước nào'}</div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>
+    <button class="ib" data-a="pjColor" data-id="${s.id}" title="Đổi màu" aria-label="Đổi màu dự án">${ic('palette', 18)}</button>
+  </div>`;
+}
+function initSort() {
+  const el = $('#pjList'); if (!el || !window.Sortable) return;
+  Sortable.create(el, { handle: '.dg', animation: 150, ghostClass: 'pj-ghost', forceFallback: true, fallbackTolerance: 3,
+    onEnd() {
+      [...el.children].forEach((c, i) => { const s = findSeries(c.dataset.id); if (s && s.ord !== i) { s.ord = i; touch(s); } });
+      save();
+    } });
 }
 // Ghi chú của dự án: soạn thảo có định dạng (đậm, màu, nền, cỡ chữ, bảng, hình, link). Lưu HTML đã lọc ở s.nh
 // và bản Markdown cho Obsidian ở s.notes (plugin đọc s.notes và các hình trong s.nh).
@@ -780,7 +835,7 @@ let RT = null;   // trình soạn thảo đang mở: { id, wrap, sq, getHtml, de
 function seriesNotesPanel(s) {
   const editing = RT && RT.id === s.id;
   const view = s.nh ? RTX.viewHtml(s.nh, OBS.vault) : (s.notes ? RTX.viewHtml(RTX.plainToHtml(s.notes), OBS.vault) : '');
-  return `<section class="panel s6" aria-label="Ghi chú ${esc(s.title)}">
+  return `<section class="panel s6 pane-notes" aria-label="Ghi chú ${esc(s.title)}">
     <div class="ph"><h2>Ghi chú</h2><span class="grow"></span>
       ${editing ? `<button class="btn sm" data-a="noteDone" data-id="${s.id}">Xong</button>`
         : `<button class="${view ? 'ib' : 'btn sm'}" data-a="noteEdit" data-id="${s.id}" title="Sửa ghi chú" aria-label="Sửa ghi chú">${view ? ic('pencil', 16) : 'Viết ghi chú'}</button>`}</div>
@@ -815,15 +870,19 @@ function mountRT(range) {
   }
 }
 function vSeries() {
-  const t = todayStr(), byCreated = (a, b) => (a.created || 0) - (b.created || 0);
-  const act = S.series.filter(s => s.status !== 'done').sort(byCreated);
+  const t = todayStr();
+  const cur = PV && findSeries(PV);
+  if (cur && cur.status !== 'done') return seriesDetail(cur, t);
+  PV = null;
+  const act = actSeries();
   const fin = S.series.filter(s => s.status === 'done').sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const openSteps = S.tasks.filter(x => x.sid && !x.done && findSeries(x.sid)?.status !== 'done').length;
   return head('Dự án', `${act.length} dự án đang chạy · ${openSteps} bước chưa xong`) + `
   <div class="grid">
     <section class="panel s12"><form data-f="addSeries" class="row">
       <input type="text" name="title" placeholder="Dự án mới, ví dụ: Giải limiting belief" autocomplete="off" required aria-label="Tên dự án mới"><button class="btn primary">Tạo dự án</button></form></section>
-    ${act.map(s => seriesPanel(s, t)).join('') || '<div class="empty s12">Chưa có dự án nào. Việc cần nhiều buổi làm nên là một dự án: chia thành các bước nhỏ, mỗi bước xong trong một buổi.</div>'}
+    ${act.length ? `<div class="s12"><div class="pj-list" id="pjList">${act.map(seriesCard).join('')}</div>${act.length > 1 ? '<p class="muted small" style="margin-top:8px">Kéo biểu tượng ⋮⋮ để xếp dự án quan trọng lên trên.</p>' : ''}</div>`
+      : '<div class="empty s12">Chưa có dự án nào. Việc cần nhiều buổi làm nên là một dự án: chia thành các bước nhỏ, mỗi bước xong trong một buổi.</div>'}
     ${fin.length ? `<section class="panel s12"><div class="ph"><h2>Đã hoàn thành</h2><span class="meta num">${fin.length}</span></div>
       <ul class="list">${fin.map(s => { const p = seriesProgress(s); return `<li class="li"><span class="grow"><span class="t1">${esc(s.title)}</span><div class="t2 num">${p.done}/${p.total} bước${s.doneAt ? ' · xong ' + fmtDay(ymd(new Date(s.doneAt))) : ''}</div></span>
         <button class="btn sm" data-a="seriesReopen" data-id="${s.id}">Mở lại</button>
@@ -1601,9 +1660,19 @@ const A = {
     const s = findSeries(id), n = seriesSteps(id).length;
     if (!confirm(`Xóa dự án «${s.title}» và ${n} bước? Note đã ghi trong Obsidian vẫn được giữ.`)) return;
     if (RT && RT.id === id) { RT.destroy(); RT = null; }
-    seriesSteps(id).forEach(x => remove('tasks', x.id)); remove('series', id); save(); render();
+    seriesSteps(id).forEach(x => remove('tasks', x.id)); remove('series', id); if (PV === id) { PV = null; lsSet('sc.pv', ''); } save(); render();
   },
-  seriesDone(id) { const s = findSeries(id); s.status = 'done'; s.doneAt = now(); touch(s); save(); closeDlg(); render(); toast(`Đã hoàn thành dự án «${s.title}»`); },
+  seriesDone(id) { const s = findSeries(id); if (PV === id) { stopEdit(); PV = null; lsSet('sc.pv', ''); } s.status = 'done'; s.doneAt = now(); touch(s); save(); closeDlg(); render(); toast(`Đã hoàn thành dự án «${s.title}»`); },
+  pjOpen(id) { PV = id; PTAB = 'steps'; lsSet('sc.pv', id); render(); window.scrollTo(0, 0); },
+  pjBack() { stopEdit(); PV = null; lsSet('sc.pv', ''); render(); window.scrollTo(0, 0); },
+  pjTab(id, b) { PTAB = b.dataset.t; render(); },
+  toggleDone(id) { DONEOPEN.has(id) ? DONEOPEN.delete(id) : DONEOPEN.add(id); render(); },
+  pjColor(id) {
+    const s = findSeries(id);
+    openDlg(`<h2>Màu của dự án</h2><div class="sws">${PCOLS.map(c => `<button style="--c:${c}" class="${s.col === c ? 'on' : ''}" data-a="setCol" data-id="${id}" data-col="${c}" aria-label="Màu ${c}"></button>`).join('')}<button class="none ${s.col ? '' : 'on'}" data-a="setCol" data-id="${id}" data-col="" aria-label="Màu mặc định">Gốc</button></div>
+      <div class="row"><span class="grow"></span><button type="button" class="btn text" data-a="closeDlg">Đóng</button></div>`);
+  },
+  setCol(id, b) { const s = findSeries(id); s.col = b.dataset.col; touch(s); save(); closeDlg(); render(); },
   noteEdit(id) { startEdit(id); },
   noteDone() { stopEdit(); render(); },
   seriesReopen(id) { const s = findSeries(id); s.status = 'active'; s.doneAt = null; touch(s); save(); render(); },
@@ -1790,6 +1859,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   lastActive = now();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('pj')) { e.preventDefault(); A.pjOpen(e.target.dataset.id); return; }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.tagName === 'TEXTAREA') e.target.form?.requestSubmit();
 });
 document.addEventListener('pointerdown', () => lastActive = now());
@@ -1826,6 +1896,7 @@ function render() {
   renderShell();
   $('#view').innerHTML = VIEWS[tab]();
   mountRT(keep);
+  initSort();
   drawCharts();
 }
 render();

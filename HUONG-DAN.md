@@ -85,6 +85,12 @@ Việc cần nhiều buổi làm nên là một **dự án**: chia thành các *
 - **Tick một bước của dự án**: app hỏi *Bước tiếp theo?* (kèm nút **Dự án đã xong**).
 - Bước đã có ngày hôm nay sẽ hiện ở **Việc hôm nay**, kèm chip tên dự án và tiến độ (ví dụ `2/6`). Bước chưa xếp ngày không hiện ở Hôm nay và không bị tính là quá hạn. Trong tab Dự án, bấm biểu tượng lịch để chọn ngày hoặc biểu tượng mặt trời để làm ngay hôm nay.
 
+### Trang Dự án: danh sách gọn và trang chi tiết
+- Tab **Dự án** chỉ hiện các thẻ: tên dự án (chữ lớn), tiến độ, bước kế tiếp. Bấm thẻ để mở dự án.
+- **Kéo thả** biểu tượng ⋮⋮ bên trái thẻ để xếp dự án quan trọng lên trên, ít quan trọng xuống dưới. Thứ tự được lưu và đồng bộ giữa các máy.
+- Bấm biểu tượng bảng màu để chọn màu cho dự án (tên, thanh tiến độ, viền thẻ).
+- Trong dự án: nút ← về danh sách; trên điện thoại có hai tab **Các bước | Ghi chú**; trên máy tính hai cột, ghi chú dài tự cuộn bên trong. Bước đã xong được thu gọn ở dòng "Đã xong (n)".
+
 ### Ghi chú của dự án (có thanh công cụ định dạng)
 Bên phải bảng các bước có bảng **Ghi chú**. Bấm **Viết ghi chú** (hoặc biểu tượng bút) để mở thanh công cụ:
 - **B / I / U / S**: đậm, nghiêng, gạch chân, gạch ngang.

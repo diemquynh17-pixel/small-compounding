@@ -1,6 +1,6 @@
 // Service worker: lưu app vào bộ nhớ đệm để mở được khi không có mạng.
 // Đổi số phiên bản mỗi khi cập nhật app để điện thoại tải bản mới.
-const CACHE = 'sc-v12';
+const CACHE = 'sc-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   './icons.js',
   './richtext.js',
   './vendor/squire.js',
+  './vendor/sortable.min.js',
   './fonts/fonts.css',
   './fonts/be-vietnam-pro-400-latin-ext.woff2',
   './fonts/be-vietnam-pro-400-latin.woff2',
