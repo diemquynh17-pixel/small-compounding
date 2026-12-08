@@ -165,8 +165,28 @@ function stepMarkdown(t, projLink) {
     '---', 'tags:', '  - task', '  - small-compounding', `title: ${f.title}`, `status: ${f.status}`,
     f.scheduled ? `scheduled: ${f.scheduled}` : null, f.completedDate ? `completedDate: ${f.completedDate}` : null,
     'projects:', `  - ${yq(projLink)}`, t.created ? `dateCreated: ${new Date(t.created).toISOString()}` : null,
-    `sc_id: ${t.id}`, '---', '', `Bước của dự án ${projLink}.`, ''
+    `sc_id: ${t.id}`, '---', '', `Bước của dự án ${projLink}.`, '', stepNoteBlock(t), ''
   ].filter(x => x !== null).join('\n');
+}
+// Ghi chú nhỏ của bước (t.note) nằm giữa hai dấu trong phần thân TaskNote.
+const SNOTE_START = '%% small-compounding:step-note:start %%';
+const SNOTE_END = '%% small-compounding:step-note:end %%';
+const clean = s => String(s || '').replace(/%%/g, '%').trim();
+const stepNoteBlock = t => [SNOTE_START, clean(t.note) ? '## Ghi chú\n' + clean(t.note) : '', SNOTE_END].filter(Boolean).join('\n');
+function updateStepNote(text, t) {
+  const a = text.indexOf(SNOTE_START), b = text.indexOf(SNOTE_END);
+  if (a >= 0 && b > a) return text.slice(0, a) + stepNoteBlock(t) + text.slice(b + SNOTE_END.length);
+  return clean(t.note) ? text.replace(/\s*$/, '') + '\n\n' + stepNoteBlock(t) + '\n' : text;
+}
+// Ý tưởng của dự án (ghi chú có sid) -> mục trong note dự án.
+const IDEAS_START = '%% small-compounding:ideas:start %%';
+const IDEAS_END = '%% small-compounding:ideas:end %%';
+function ideasBlock(ideas, usedOf) {
+  const rows = ideas.map(n => {
+    const lines = clean(n.text).split('\n'), head = lines[0].trim(), rest = lines.slice(1).join('\n').trim();
+    return `- [${usedOf(n) ? 'x' : ' '}] ${head}${usedOf(n) ? ' *(đã thành bước)*' : ''}${rest ? '\n' + rest.split('\n').map(l => '    ' + l).join('\n') : ''}`;
+  });
+  return [IDEAS_START, rows.length ? rows.join('\n') : '*(chưa có ý tưởng)*', IDEAS_END].join('\n');
 }
 function projectBlock(s, steps, stepPathOf) {
   const done = steps.filter(x => x.done).length, next = steps.find(x => !x.done);
@@ -180,18 +200,21 @@ function projectBlock(s, steps, stepPathOf) {
 const NOTES_START = '%% small-compounding:notes:start %%';
 const NOTES_END = '%% small-compounding:notes:end %%';
 const notesBlock = s => [NOTES_START, String(s.notes || '').replace(/%%/g, '%').trim() || '*(chưa có ghi chú)*', NOTES_END].join('\n');
-function newProjectMarkdown(s, steps, stepPathOf) {
+function newProjectMarkdown(s, steps, stepPathOf, ideas) {
   return ['---', 'type: project', `title: ${yq(s.title)}`, `status: ${s.status === 'done' ? 'done' : 'active'}`,
     `steps_done: ${steps.filter(x => x.done).length}`, `steps_total: ${steps.length}`, 'tags:', '  - project', '  - small-compounding', `sc_id: ${s.id}`, '---',
-    `# ${s.title}`, '', '## Các bước', projectBlock(s, steps, stepPathOf), '', '## Ghi chú', notesBlock(s), ''].join('\n');
+    `# ${s.title}`, '', '## Các bước', projectBlock(s, steps, stepPathOf), '', '## Ghi chú', notesBlock(s), '', '## Ý tưởng', ideas, ''].join('\n');
 }
 // Chỉ thay khối giữa hai dấu (và vài dòng frontmatter nếu note do plugin tạo); phần còn lại của note giữ nguyên.
-function updateProjectText(text, s, steps, stepPathOf, ours) {
+function updateProjectText(text, s, steps, stepPathOf, ours, ideas, hasIdeas) {
   const block = projectBlock(s, steps, stepPathOf), a = text.indexOf(SERIES_START), b = text.indexOf(SERIES_END);
   let out = a >= 0 && b > a ? text.slice(0, a) + block + text.slice(b + SERIES_END.length) : text.replace(/\s*$/, '') + `\n\n## Các bước (Small Compounding)\n${block}\n`;
   const na = out.indexOf(NOTES_START), nb = out.indexOf(NOTES_END);
   if (na >= 0 && nb > na) out = out.slice(0, na) + notesBlock(s) + out.slice(nb + NOTES_END.length);
   else if (String(s.notes || '').trim()) out = out.replace(/\s*$/, '') + `\n\n## Ghi chú (Small Compounding)\n${notesBlock(s)}\n`;
+  const ia = out.indexOf(IDEAS_START), ib = out.indexOf(IDEAS_END);
+  if (ia >= 0 && ib > ia) out = out.slice(0, ia) + ideas + out.slice(ib + IDEAS_END.length);
+  else if (hasIdeas) out = out.replace(/\s*$/, '') + `\n\n## Ý tưởng (Small Compounding)\n${ideas}\n`;
   if (ours) {
     out = fmSet(out, 'status', s.status === 'done' ? 'done' : 'active');
     out = fmSet(out, 'steps_done', steps.filter(x => x.done).length);
@@ -325,6 +348,7 @@ class SmallCompoundingSync extends Plugin {
             else if (c === last) { text = fmSet(text, k, w); nf[k] = w; }   // người dùng chưa sửa trường này: app cập nhật
             // còn lại: người dùng đã sửa trong Obsidian/TaskNotes, giữ nguyên
           }
+          text = updateStepNote(text, t);
           if (text !== cur) { await vault.modify(file, text); out.updated++; }
           if (stableJson(nf) !== stableJson(rec.f)) { rec.f = nf; dirty = true; }
         }
@@ -339,14 +363,16 @@ class SmallCompoundingSync extends Plugin {
       }
       // 2. Dự án -> note dự án
       const stepPathOf = id => tf[id] && tf[id].path;
+      const ideaList = (state.notes || []).filter(n => n.sid === s.id && alive(n)).sort((a, b) => (a.created || 0) - (b.created || 0));
+      const ideas = ideasBlock(ideaList, n => n.used && steps.some(t => t.id === n.used));
       const file = vault.getAbstractFileByPath(projPath);
       if (file instanceof TFile) {
-        const cur = await vault.read(file), next = updateProjectText(cur, s, steps, stepPathOf, cur.includes(`sc_id: ${s.id}`));
+        const cur = await vault.read(file), next = updateProjectText(cur, s, steps, stepPathOf, cur.includes(`sc_id: ${s.id}`), ideas, ideaList.length > 0);
         if (next !== cur) { await vault.modify(file, next); out.updated++; }
         if (!prec) { sf[s.id] = { path: file.path }; dirty = true; }
       } else if (!prec) {
         await this.ensureFolder(dirOf(projPath));
-        const f = await vault.create(projPath, newProjectMarkdown(s, steps, stepPathOf));
+        const f = await vault.create(projPath, newProjectMarkdown(s, steps, stepPathOf, ideas));
         sf[s.id] = { path: f.path }; out.created++; dirty = true;
       }                                                       // có prec mà file mất: người dùng đã xóa/chuyển, không tạo lại
     }

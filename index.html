@@ -203,6 +203,25 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 .tabs.pd-tabs{display:none;margin:14px 0 4px}
 @media (max-width:759px){.tabs.pd-tabs{display:flex}.grid[data-p=steps] .pane-notes,.grid[data-p=notes] .pane-steps{display:none}.pd-t{font-size:26px;line-height:32px}}
 .pane-notes .rt-view{max-height:70vh;overflow:auto}
+.pane-notes .tabs{margin:-4px 0 12px}
+.tabs button .num{margin-left:4px;color:var(--muted);font-weight:400}
+.sn{display:block;width:100%;margin-top:3px;padding:0;border:0;background:none;text-align:left;cursor:pointer;font:inherit;font-size:15px;line-height:22px;color:var(--text);opacity:.85;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idea{padding:12px 0;border-top:1px solid var(--rule)}
+.idea:first-child{border-top:0;padding-top:2px}
+.idea-h{display:flex;align-items:flex-start;gap:8px;width:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:var(--text)}
+.idea-h .grow{min-width:0}
+.idea-h .t1{display:block;font-size:16px;line-height:24px;font-weight:500;overflow-wrap:anywhere}
+.idea-h .pv{display:block;color:var(--muted);font-size:14px;line-height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idea-h .chev{flex:none;margin-top:3px;color:var(--muted)}
+.idea .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:24px;margin-top:8px}
+.idea .meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:8px;color:var(--muted);font-size:12px}
+.idea .meta .when{flex:1}
+.idea.used .t1{color:var(--muted)}
+.lg{padding:12px 0;border-top:1px solid var(--rule)}
+.lg:first-child{border-top:0;padding-top:2px}
+.lg .row{align-items:flex-start}
+.lg .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:24px;margin-top:4px}
+.ltxt a,.txt a,.sn a{color:var(--accent-deep);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .sws{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 16px}
 .sws button{width:40px;height:40px;border-radius:999px;border:3px solid transparent;cursor:pointer;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .sws button.on{border-color:var(--text)}
@@ -762,6 +781,11 @@ function addStep(sid, title, date) {
   const s = findSeries(sid); if (s && s.status === 'done') { s.status = 'active'; s.doneAt = null; touch(s); }
   return x;
 }
+// Biến link trong chữ thường thành link bấm được (chữ đã được esc trước).
+const URL_RE = /\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g;
+function linkify(t) { return esc(t).replace(URL_RE, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '').slice(0, 60)}${u.length > 68 ? '…' : ''}</a>`); }
+const firstLine = t => String(t || '').trim().split('\n')[0].trim();
+const restLines = t => String(t || '').trim().split('\n').slice(1).join('\n').trim();
 function stepChip(x) {
   const s = x.sid && findSeries(x.sid); if (!s) return '';
   const p = seriesProgress(s);
@@ -772,7 +796,9 @@ function stepRow(x, t) {
   const late = x.date && x.date < t && !x.done;
   return `<li class="li ${x.done ? 'done' : ''}">
     <button class="ck ${x.done ? 'on' : ''}" data-a="toggleTask" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Hoàn thành ${esc(x.title)}">${ic('check', 15)}</button>
-    <span class="grow"><span class="t1">${esc(x.title)}</span><div class="t2 num ${late ? 'down' : ''}">${x.done ? 'Đã xong' : esc(when)}${late ? ' · quá hạn' : ''}</div></span>
+    <span class="grow"><span class="t1">${esc(x.title)}</span><div class="t2 num ${late ? 'down' : ''}">${x.done ? 'Đã xong' + (x.doneAt ? ' ' + fmtDay(ymd(new Date(x.doneAt))) : '') : esc(when)}${late ? ' · quá hạn' : ''}</div>
+      ${x.note ? `<div class="sn" data-a="stepNote" data-id="${x.id}" role="button" tabindex="0" title="Xem và sửa ghi chú của bước">${linkify(x.note)}</div>` : ''}</span>
+    <button class="ib ${x.note ? 'on' : ''}" data-a="stepNote" data-id="${x.id}" title="${x.note ? 'Sửa ghi chú của bước' : 'Thêm ghi chú cho bước'}" aria-label="Ghi chú của bước">${ic('notes', 16)}</button>
     ${x.done ? '' : `<span class="ib dp" data-a="pickDate" title="Chọn ngày làm" aria-label="Chọn ngày làm">${ic('calendar-plus', 16)}<input type="date" value="${x.date || ''}" data-c="stepDate" data-id="${x.id}" tabindex="-1"></span>
     ${x.date === t ? '' : `<button class="ib" data-a="stepToday" data-id="${x.id}" title="Làm hôm nay" aria-label="Làm hôm nay">${ic('sun', 16)}</button>`}`}
     <button class="ib" data-a="delTask" data-id="${x.id}" title="Xóa bước" aria-label="Xóa bước">${ic('trash', 16)}</button>
@@ -832,13 +858,61 @@ function initSort() {
 // Ghi chú của dự án: soạn thảo có định dạng (đậm, màu, nền, cỡ chữ, bảng, hình, link). Lưu HTML đã lọc ở s.nh
 // và bản Markdown cho Obsidian ở s.notes (plugin đọc s.notes và các hình trong s.nh).
 let RT = null;   // trình soạn thảo đang mở: { id, wrap, sq, getHtml, destroy }
+let NTAB = lsGet('sc.ntab') || 'overview';   // tab trong khung Ghi chú của dự án: overview | ideas | log
+const IDEAOPEN = new Set();                    // ý tưởng đang mở đầy đủ
+const USEDOPEN = new Set();                    // dự án đang mở mục "Đã thành bước"
+const seriesIdeas = sid => S.notes.filter(n => n.sid === sid).sort((a, b) => (b.pinned - a.pinned) || (b.created - a.created));
+const seriesLog = sid => seriesSteps(sid).filter(x => x.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+// Thẻ ý tưởng: gọn (dòng đầu + xem trước), bấm vào mới hiện đầy đủ và các nút.
+function ideaCard(n, showProj) {
+  const open = IDEAOPEN.has(n.id), s = n.sid && findSeries(n.sid), used = n.used && findTask(n.used);
+  const head = firstLine(n.text), rest = restLines(n.text);
+  return `<article class="idea ${used ? 'used' : ''}">
+    <button class="idea-h" data-a="ideaToggle" data-id="${n.id}" aria-expanded="${open}">
+      <span class="grow"><span class="t1">${n.pinned ? ic('pin', 14) + ' ' : ''}${esc(head)}</span>
+        ${!open && rest ? `<span class="pv">${esc(rest.replace(/\s*\n\s*/g, ' · '))}</span>` : ''}
+        ${showProj && s || used ? `<span class="row" style="gap:6px;margin-top:4px">${showProj && s ? `<span class="chip ok">Ý tưởng · ${esc(s.title)}</span>` : ''}${used ? '<span class="chip">Đã thành bước</span>' : ''}</span>` : ''}</span>
+      <span class="chev">${ic(open ? 'chevron-down' : 'chevron-right', 16)}</span></button>
+    ${open ? `${/https?:\/\//.test(head) || rest ? `<div class="txt">${linkify(/https?:\/\//.test(head) ? n.text.trim() : rest)}</div>` : ''}
+      <div class="meta"><span class="when num">${fmtTime(n.created)}</span>
+        ${s && !used ? `<button class="btn sm" data-a="ideaToStep" data-id="${n.id}">${ic('arrow-right', 15)}Thành bước</button>` : ''}
+        ${showProj && s ? `<button class="ib" data-a="ideaOpenProj" data-id="${n.id}" title="Mở dự án" aria-label="Mở dự án ${esc(s.title)}">${ic('folder', 16)}</button>` : ''}
+        <button class="ib ${n.pinned ? 'on' : ''}" data-a="pinNote" data-id="${n.id}" title="${n.pinned ? 'Bỏ ghim' : 'Ghim'}" aria-label="${n.pinned ? 'Bỏ ghim' : 'Ghim'}">${ic('pin', 16)}</button>
+        <button class="ib" data-a="copyNote" data-id="${n.id}" title="Sao chép" aria-label="Sao chép">${ic('copy', 16)}</button>
+        <button class="ib" data-a="editNote" data-id="${n.id}" title="Sửa" aria-label="Sửa">${ic('pencil', 16)}</button>
+        <button class="ib" data-a="delNote" data-id="${n.id}" title="Xóa" aria-label="Xóa">${ic('trash', 16)}</button></div>` : ''}
+  </article>`;
+}
+function ideasPane(s) {
+  const all = seriesIdeas(s.id), fresh = all.filter(n => !(n.used && findTask(n.used))), used = all.filter(n => n.used && findTask(n.used)), showU = USEDOPEN.has(s.id);
+  return `<form data-f="addIdea" class="stack" style="gap:8px;margin-bottom:10px"><input type="hidden" name="sid" value="${s.id}">
+      <textarea name="text" placeholder="Ý tưởng mới. Dòng đầu là tiêu đề, các dòng sau là chi tiết, dán link được. ⌘ hoặc Ctrl + Enter để lưu." required aria-label="Ý tưởng mới cho ${esc(s.title)}" style="min-height:84px"></textarea>
+      <div class="row"><span class="grow"></span><button class="btn">Thêm ý tưởng</button></div></form>
+    ${fresh.length ? `<div>${fresh.map(n => ideaCard(n, false)).join('')}</div>` : '<div class="empty">Chưa có ý tưởng nào. Ghi lại ý cho tương lai ở đây; khi muốn làm thì bấm Thành bước.</div>'}
+    ${used.length ? `<button class="dn" data-a="toggleUsed" data-id="${s.id}" aria-expanded="${showU}">${ic(showU ? 'chevron-down' : 'chevron-right', 16)}Đã thành bước (${used.length})</button>${showU ? `<div>${used.map(n => ideaCard(n, false)).join('')}</div>` : ''}` : ''}`;
+}
+function logPane(s) {
+  const dn = seriesLog(s.id);
+  return dn.length ? `<p class="muted small" style="margin:0 0 6px">Các bước đã xong, mới nhất ở trên. Bấm biểu tượng ghi chú để thêm kết quả hoặc bài học.</p><div>${dn.map(x => `<div class="lg">
+      <div class="row"><span class="grow"><span class="t1" style="font-weight:500">${esc(x.title)}</span><div class="t2 num muted small">${x.doneAt ? fmtDay(ymd(new Date(x.doneAt))) : 'Đã xong'}</div></span>
+        <button class="ib ${x.note ? 'on' : ''}" data-a="stepNote" data-id="${x.id}" title="${x.note ? 'Sửa ghi chú' : 'Thêm ghi chú'}" aria-label="Ghi chú của bước ${esc(x.title)}">${ic(x.note ? 'pencil' : 'notes', 16)}</button></div>
+      ${x.note ? `<div class="txt">${linkify(x.note)}</div>` : ''}</div>`).join('')}</div>`
+    : '<div class="empty">Chưa có bước nào xong. Khi tick một bước, bạn có thể ghi lại kết quả và bài học; chúng sẽ hiện ở đây theo thời gian.</div>';
+}
 function seriesNotesPanel(s) {
   const editing = RT && RT.id === s.id;
+  const nt = editing ? 'overview' : NTAB;
+  const nI = seriesIdeas(s.id).filter(n => !(n.used && findTask(n.used))).length, nL = seriesLog(s.id).filter(x => x.note).length;
+  const tabs = `<div class="tabs" role="tablist">${[['overview', 'Tổng quan', ''], ['ideas', 'Ý tưởng', nI], ['log', 'Nhật ký', nL]].map(([k, l, c]) =>
+    `<button role="tab" data-a="ntab" data-t="${k}" class="${nt === k ? 'on' : ''}" aria-selected="${nt === k}">${l}${c ? `<span class="num">${c}</span>` : ''}</button>`).join('')}</div>`;
+  if (nt !== 'overview') return `<section class="panel s6 pane-notes" aria-label="Ghi chú ${esc(s.title)}">
+    <div class="ph"><h2>Ghi chú</h2></div>${tabs}${nt === 'ideas' ? ideasPane(s) : logPane(s)}</section>`;
   const view = s.nh ? RTX.viewHtml(s.nh, OBS.vault) : (s.notes ? RTX.viewHtml(RTX.plainToHtml(s.notes), OBS.vault) : '');
   return `<section class="panel s6 pane-notes" aria-label="Ghi chú ${esc(s.title)}">
     <div class="ph"><h2>Ghi chú</h2><span class="grow"></span>
       ${editing ? `<button class="btn sm" data-a="noteDone" data-id="${s.id}">Xong</button>`
         : `<button class="${view ? 'ib' : 'btn sm'}" data-a="noteEdit" data-id="${s.id}" title="Sửa ghi chú" aria-label="Sửa ghi chú">${view ? ic('pencil', 16) : 'Viết ghi chú'}</button>`}</div>
+    ${tabs}
     ${editing ? `<div id="rt-slot" data-id="${s.id}"></div><p class="muted small" style="margin-top:8px">Tự lưu khi bạn gõ. Ghi chú này được ghi sang note dự án trong Obsidian.</p>`
       : view ? `<div class="rt-view">${view}</div>` : `<div class="empty">Chưa có ghi chú. Bấm Viết ghi chú để lưu thông tin, lưu ý, link, bảng, hình ảnh.</div>`}
   </section>`;
@@ -896,15 +970,28 @@ function kindDlg(q) {
   <p class="muted" style="margin:-6px 0 16px">${q.mode === 'tick' ? 'Việc này là việc đơn hay một phần của dự án?' : 'Đây là việc đơn hay dự án?'}</p>
   <div class="row" style="gap:8px"><button class="btn primary grow" data-a="kindSingle" autofocus>Việc đơn</button><button class="btn grow" data-a="kindProject">Dự án</button></div>`;
 }
-function nextDlg(sid, date, canFinish) {
-  const s = findSeries(sid);
-  return `<h2>Bước tiếp theo của dự án «${esc(s.title)}»?</h2>
+function nextDlg(sid, date, canFinish, doneId) {
+  const s = findSeries(sid), d = doneId && findTask(doneId);
+  return `${d ? `<h2>Xong: ${esc(d.title)}</h2>
+  <label class="f" style="margin-bottom:18px">Ghi lại kết quả, bài học hoặc link (không bắt buộc)<textarea id="stepNoteIn" data-id="${d.id}" placeholder="Ví dụ: Đã quay xong, hook chưa mạnh, lần sau thử mở bằng câu hỏi" style="min-height:84px" aria-label="Ghi chú cho bước vừa xong">${esc(d.note || '')}</textarea><span class="help">Ghi chú được lưu vào bước này và hiện trong Nhật ký của dự án.</span></label>
+  <h2 style="font-size:18px">Bước tiếp theo của dự án «${esc(s.title)}»?</h2>` : `<h2>Bước tiếp theo của dự án «${esc(s.title)}»?</h2>`}
   <form data-f="nextStep"><input type="hidden" name="sid" value="${sid}">
-    <label class="f" style="margin-bottom:12px"><input type="text" name="title" placeholder="Ví dụ: Viết kế hoạch tuần 2" autocomplete="off" autofocus aria-label="Bước tiếp theo"></label>
+    <label class="f" style="margin-bottom:12px"><input type="text" name="title" placeholder="Ví dụ: Viết kế hoạch tuần 2" autocomplete="off" ${d ? '' : 'autofocus'} aria-label="Bước tiếp theo"></label>
     <label class="f">Làm vào ngày<input type="date" name="date" value="${date || ''}"><span class="help">Bỏ trống nếu chưa xếp ngày. Bước sẽ nằm trong tab Dự án.</span></label>
     <div class="row" style="margin-top:6px">${canFinish ? `<button type="button" class="btn danger" data-a="seriesDone" data-id="${sid}">Dự án đã xong</button>` : ''}<span class="grow"></span>
       <button type="button" class="btn text" data-a="closeDlg">Để sau</button><button class="btn primary">Thêm bước</button></div>
   </form>`;
+}
+function stepNoteDlg(x) {
+  return `<h2>Ghi chú cho bước</h2><p class="muted" style="margin:-6px 0 14px">${esc(x.title)}</p>
+  <form data-f="saveStepNote"><input type="hidden" name="id" value="${x.id}">
+    <textarea name="note" style="min-height:160px;margin-bottom:12px" placeholder="Kết quả, bài học, link sản phẩm…" aria-label="Ghi chú của bước" autofocus>${esc(x.note || '')}</textarea>${dlgActs()}</form>`;
+}
+// Lưu ghi chú gõ trong hộp "Xong: …" dù người dùng đóng hộp bằng cách nào.
+function flushStepNote() {
+  const el = $('#stepNoteIn'); if (!el) return;
+  const x = findTask(el.dataset.id), v = el.value.trim(); el.removeAttribute('id');
+  if (x && v !== (x.note || '')) { x.note = v; touch(x); save(); render(); }
 }
 function askKind(q) { KQ = Object.assign({ stage: 'kind' }, q); openDlg(kindDlg(KQ)); }
 function commitSingle(q) {
@@ -964,16 +1051,18 @@ function icsFor(r) {
 
 // ---------- Màn hình: Ghi chú ----------
 const TAG_RE = /#[\p{L}\p{N}_-]+/gu;
-function noteTextHtml(t) { return esc(t).replace(/(^|\s)(#[\p{L}\p{N}_-]+)/gu, '$1<span class="tag">$2</span>'); }
+function noteTextHtml(t) { return linkify(t).replace(/(^|\s)(#[\p{L}\p{N}_-]+)/gu, '$1<span class="tag">$2</span>'); }
 function allTags() {
   const m = {};
   S.notes.forEach(n => (n.text.match(TAG_RE) || []).forEach(t => { t = t.toLowerCase(); m[t] = (m[t] || 0) + 1; }));
   return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20);
 }
+let noteProj = '';   // lọc ghi chú theo dự án ('' = tất cả)
 function noteListHtml() {
   const q = noteQuery.trim().toLowerCase();
-  const list = S.notes.filter(n => !q || n.text.toLowerCase().includes(q)).sort((a, b) => (b.pinned - a.pinned) || (b.created - a.created));
-  return list.map(n => `<article class="note">
+  const pt = n => (n.sid && findSeries(n.sid)?.title || '').toLowerCase();
+  const list = S.notes.filter(n => (!noteProj || n.sid === noteProj) && (!q || n.text.toLowerCase().includes(q) || pt(n).includes(q))).sort((a, b) => (b.pinned - a.pinned) || (b.created - a.created));
+  return list.map(n => n.sid && findSeries(n.sid) ? ideaCard(n, true) : `<article class="note">
       <div class="txt">${noteTextHtml(n.text)}</div>
       <div class="meta"><span class="when num">${n.pinned ? 'Đã ghim · ' : ''}${fmtTime(n.created)}</span>
         <button class="ib ${n.pinned ? 'on' : ''}" data-a="pinNote" data-id="${n.id}" aria-label="${n.pinned ? 'Bỏ ghim' : 'Ghim'}" title="${n.pinned ? 'Bỏ ghim' : 'Ghim'}">${ic('pin', 16)}</button>
@@ -985,13 +1074,16 @@ function noteListHtml() {
 }
 function vNotes() {
   const tags = allTags();
+  const pj = S.series.map(s => [s, S.notes.filter(n => n.sid === s.id).length]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]);
+  if (noteProj && !pj.some(([s]) => s.id === noteProj)) noteProj = '';
+  const act = actSeries();
   return head('Ghi chú', `${S.notes.length} ghi chú · ${tags.length} thẻ`) + `
   <div class="grid">
     <div class="s8 stack">
       <section class="panel">
         <form data-f="addNote" class="stack" style="gap:10px">
           <textarea name="text" id="quickNote" placeholder="Đang nghĩ gì? Dùng #tag để phân loại. ⌘ hoặc Ctrl + Enter để lưu." required aria-label="Ghi chú mới"></textarea>
-          <div class="row"><span class="grow"></span><button class="btn primary">Lưu ghi chú</button></div>
+          <div class="row">${act.length ? `<select name="sid" style="flex:0 1 220px" aria-label="Gắn vào dự án"><option value="">Ghi chú thường</option>${act.map(s => `<option value="${s.id}">Ý tưởng cho: ${esc(s.title)}</option>`).join('')}</select>` : ''}<span class="grow"></span><button class="btn primary">Lưu ghi chú</button></div>
         </form>
       </section>
       <section class="panel"><div id="noteList">${noteListHtml()}</div></section>
@@ -1002,6 +1094,8 @@ function vNotes() {
       <div class="ph" style="margin:18px 0 6px"><h2>Thẻ</h2></div>
       ${tags.length ? `<div class="tags">${tags.map(([t, c]) => `<button class="${noteQuery.toLowerCase() === t ? 'on' : ''}" data-a="tagFilter" data-id="${esc(t)}"><span class="tag">${esc(t)}</span><span class="num muted">${c}</span></button>`).join('')}</div>`
         : '<div class="empty">Viết #tênthẻ trong ghi chú để nhóm chúng lại.</div>'}
+      ${pj.length ? `<div class="ph" style="margin:18px 0 6px"><h2>Ý tưởng dự án</h2></div>
+      <div class="tags">${pj.map(([s, c]) => `<button class="${noteProj === s.id ? 'on' : ''}" data-a="projFilter" data-id="${s.id}"><span>${esc(s.title)}</span><span class="num muted">${c}</span></button>`).join('')}</div>` : ''}
     </section>
   </div>`;
 }
@@ -1638,7 +1732,7 @@ const A = {
   toggleTask(id) {
     const x = findTask(id); x.done = !x.done; x.doneAt = x.done ? now() : null; touch(x); save(); render();
     if (!x.done) return;
-    if (x.sid && findSeries(x.sid)) openDlg(nextDlg(x.sid, '', true));   // bước của dự án: hỏi bước tiếp theo
+    if (x.sid && findSeries(x.sid)) openDlg(nextDlg(x.sid, '', true, x.id));   // bước của dự án: hỏi bước tiếp theo
     else if (!x.kind) askKind({ mode: 'tick', id: x.id, title: x.title });   // việc chưa phân loại: hỏi một lần
   },
   kindSingle() { const q = KQ; KQ = null; if (q) commitSingle(q); closeDlg(); },
@@ -1658,7 +1752,8 @@ const A = {
   },
   delSeries(id) {
     const s = findSeries(id), n = seriesSteps(id).length;
-    if (!confirm(`Xóa dự án «${s.title}» và ${n} bước? Note đã ghi trong Obsidian vẫn được giữ.`)) return;
+    if (!confirm(`Xóa dự án «${s.title}» và ${n} bước? Ý tưởng của dự án vẫn được giữ trong tab Ghi chú. Note đã ghi trong Obsidian vẫn được giữ.`)) return;
+    S.notes.forEach(x => { if (x.sid === id) { delete x.sid; touch(x); } });
     if (RT && RT.id === id) { RT.destroy(); RT = null; }
     seriesSteps(id).forEach(x => remove('tasks', x.id)); remove('series', id); if (PV === id) { PV = null; lsSet('sc.pv', ''); } save(); render();
   },
@@ -1666,6 +1761,17 @@ const A = {
   pjOpen(id) { PV = id; PTAB = 'steps'; lsSet('sc.pv', id); render(); window.scrollTo(0, 0); },
   pjBack() { stopEdit(); PV = null; lsSet('sc.pv', ''); render(); window.scrollTo(0, 0); },
   pjTab(id, b) { PTAB = b.dataset.t; render(); },
+  ntab(id, b) { if (b.dataset.t !== 'overview') stopEdit(); NTAB = b.dataset.t; lsSet('sc.ntab', NTAB); render(); },
+  stepNote(id) { const x = findTask(id); if (x) openDlg(stepNoteDlg(x)); },
+  ideaToggle(id) { IDEAOPEN.has(id) ? IDEAOPEN.delete(id) : IDEAOPEN.add(id); render(); },
+  toggleUsed(id) { USEDOPEN.has(id) ? USEDOPEN.delete(id) : USEDOPEN.add(id); render(); },
+  ideaToStep(id) {
+    const n = S.notes.find(x => x.id === id), s = n && findSeries(n.sid); if (!s) return;
+    const x = addStep(s.id, firstLine(n.text) || 'Bước mới', ''); const rest = restLines(n.text); if (rest) x.note = rest;
+    n.used = x.id; touch(n); IDEAOPEN.delete(id); save(); render(); toast(`Đã thêm bước vào «${s.title}»`);
+  },
+  ideaOpenProj(id) { const n = S.notes.find(x => x.id === id); if (!n || !findSeries(n.sid)) return; NTAB = 'ideas'; lsSet('sc.ntab', NTAB); A.tab('series'); A.pjOpen(n.sid); PTAB = 'notes'; render(); },
+  projFilter(id) { noteProj = noteProj === id ? '' : id; render(); },
   toggleDone(id) { DONEOPEN.has(id) ? DONEOPEN.delete(id) : DONEOPEN.add(id); render(); },
   pjColor(id) {
     const s = findSeries(id);
@@ -1702,7 +1808,7 @@ const A = {
     openDlg(`<h2>Sửa ghi chú</h2><form data-f="saveNote"><input type="hidden" name="id" value="${id}">
       <textarea name="text" style="min-height:200px;margin-bottom:12px" required aria-label="Nội dung">${esc(n.text)}</textarea>${dlgActs()}</form>`);
   },
-  delNote(id) { if (confirm('Xóa ghi chú này?')) { remove('notes', id); save(); render(); } },
+  delNote(id) { if (confirm(S.notes.find(x => x.id === id)?.sid ? 'Xóa ý tưởng này?' : 'Xóa ghi chú này?')) { remove('notes', id); save(); render(); } },
 
   readFilter(id) { readFilter = id; render(); },
   delReading(id) { if (confirm('Xóa khỏi danh sách?')) { remove('readings', id); save(); render(); } },
@@ -1793,12 +1899,22 @@ const F = {
   },
   addStep(fd) { const title = fd.get('title').trim(); if (!title || !findSeries(fd.get('sid'))) return; addStep(fd.get('sid'), title, ''); save(); render(); },
   nextStep(fd) {
-    const title = fd.get('title').trim(); if (!title) return toast('Gõ tên bước, hoặc bấm Để sau');
+    const title = fd.get('title').trim();
+    if (!title) { if ($('#stepNoteIn')?.value.trim()) return closeDlg(); return toast('Gõ tên bước, hoặc bấm Để sau'); }
     const s = findSeries(fd.get('sid')); if (!s) return closeDlg();
     addStep(s.id, title, fd.get('date')); save(); closeDlg(); render(); toast(`Đã thêm bước vào «${s.title}»`);
   },
   addPriority(fd) { const title = fd.get('title').trim(); if (!title) return; S.priorities.push(touch({ id: uid(), title, deadline: fd.get('deadline') || todayStr(), start: fd.get('start') || '', plan: Math.max(0, +fd.get('plan') || 0), done: false, created: now() })); save(); render(); toast('Đã thêm việc ưu tiên'); },
-  addNote(fd) { const text = fd.get('text').trim(); if (!text) return; S.notes.push(touch({ id: uid(), text, created: now(), pinned: false })); save(); render(); toast('Đã lưu ghi chú'); },
+  addNote(fd) {
+    const text = fd.get('text').trim(); if (!text) return; const sid = fd.get('sid') || '', s = sid && findSeries(sid);
+    S.notes.push(touch(Object.assign({ id: uid(), text, created: now(), pinned: false }, s ? { sid } : {}))); save(); render(); toast(s ? `Đã lưu ý tưởng cho «${s.title}»` : 'Đã lưu ghi chú');
+  },
+  addIdea(fd) {
+    const text = fd.get('text').trim(), s = findSeries(fd.get('sid')); if (!text || !s) return;
+    S.notes.push(touch({ id: uid(), text, created: now(), pinned: false, sid: s.id })); save(); render(); toast('Đã lưu ý tưởng');
+    $('form[data-f="addIdea"] textarea')?.focus();
+  },
+  saveStepNote(fd) { const x = findTask(fd.get('id')); if (!x) return closeDlg(); x.note = fd.get('note').trim(); touch(x); save(); closeDlg(); render(); toast('Đã lưu ghi chú của bước'); },
   saveNote(fd) { const n = S.notes.find(x => x.id === fd.get('id')); n.text = fd.get('text').trim(); touch(n); save(); closeDlg(); render(); },
   addReminder(fd) { S.reminders.push(touch({ id: uid(), title: fd.get('title').trim(), at: fd.get('at'), repeat: fd.get('repeat'), done: false, notified: false })); save(); render(); toast('Đã thêm nhắc nhở'); },
   addReading(fd) {
@@ -1848,6 +1964,7 @@ function focusTaskInput(date) {
 
 // ---------- Kết nối sự kiện ----------
 document.addEventListener('click', e => {
+  if (e.target.closest('a[href]')) return;   // link trong thẻ ghi chú: mở link, không bấm vào thẻ
   const b = e.target.closest('[data-a]'); if (!b || !A[b.dataset.a] || b.disabled) return;
   e.preventDefault(); A[b.dataset.a](b.dataset.id, b);
 });
@@ -1860,11 +1977,12 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   lastActive = now();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('pj')) { e.preventDefault(); A.pjOpen(e.target.dataset.id); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('sn')) { e.preventDefault(); A.stepNote(e.target.dataset.id); return; }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.tagName === 'TEXTAREA') e.target.form?.requestSubmit();
 });
 document.addEventListener('pointerdown', () => lastActive = now());
 $('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) closeDlg(); });
-$('#dlg').addEventListener('close', () => { const q = KQ; KQ = null; if (q && q.stage === 'kind') commitSingle(q); });
+$('#dlg').addEventListener('close', () => { flushStepNote(); const q = KQ; KQ = null; if (q && q.stage === 'kind') commitSingle(q); });
 $('#importFile').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
