@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Small Compounding</title>
 <meta name="description" content="Ghi chú nhanh, việc trong ngày/tuần, sách đọc, nhắc nhở, check thói quen và két mật khẩu mã hóa.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111311" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f0f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121114" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -16,40 +16,39 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Compounding">
 <style>
-/* Hướng thiết kế: taste-skill (Leonxlnx/taste-skill) cho màn hình app, style "editorial-greeting":
-   lời chào là tiêu đề, cột giữa 12 cột, mọi con số ở độ đậm thường trên các panel một tông.
-   Màu chủ đạo xanh lá đặt trên dữ liệu (check, tuần này, đường cộng dồn) và một nút chính. */
+/* Hướng thiết kế: "soft gradient UI" (nền chuyển màu hồng tím, thẻ trắng bo tròn, nút đen, thanh điều hướng nổi)
+   cùng thẻ tích lũy màu xanh đêm và vàng bơ. */
 :root{
-  --ground:#ffffff; --surface:#f3f6f2; --raised:#ffffff; --active:#e7ece5;
-  --border:#e3e8e1; --rule:#e2e7e0; --control:#d3d9d0;
-  --text:#1c1f1b; --muted:#5b6159; --faint:#686d66;
-  --accent:#2f7a55; --accent-ink:#ffffff; --accent-soft:#dcefe3; --accent-deep:#1f5a3d;
-  --positive:#2f7a55; --negative:#b42318; --neg-soft:#fdecea; --neg-ink:#7a1d14;
-  --grid:#e1e6df; --prev:#c4cbc1;
-  --radius-card:22px; --radius-inner:12px; --gap:16px; --pad:20px; --control-h:38px;
-  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --serif:"Newsreader",Georgia,serif;
+  --ground:#f2f0f1; --surface:#ffffff; --raised:#f4f2f5; --active:#eae7ec;
+  --border:#e6e3e8; --rule:#edebef; --control:#d8d4dc;
+  --text:#17161a; --muted:#6a6670; --faint:#7b7781;
+  --accent:#17161a; --accent-ink:#ffffff; --accent-soft:#eef3cf; --accent-deep:#3a3840;
+  --positive:#4d7a1f; --negative:#b42318; --neg-soft:#fdecec; --neg-ink:#7a1d14;
+  --grid:#e8e5ea; --prev:#cbc7d0; --lime:#cddc80; --hero:#242327; --glow1:#e8c9ef; --glow2:#f5d5c5; --pill-on:#17161a; --pill-ink:#ffffff;
+  --navy:#2b315f; --butter:#fbe08a;
+  --radius-card:26px; --radius-inner:16px; --gap:14px; --pad:18px; --control-h:42px;
+  --font:"Plus Jakarta Sans","Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --ground:#111311; --surface:#1a1d1a; --raised:#222622; --active:#272b27;
-    --border:#2b302b; --rule:#2a2e2a; --control:#3d433d;
-    --text:#f1f3f0; --muted:#b4b9b2; --faint:#959a93;
-    --accent:#5cc28c; --accent-ink:#0c1a12; --accent-soft:#1c3427; --accent-deep:#8fd9b1;
-    --positive:#5cc28c; --negative:#ef6b5b; --neg-soft:#3a1f1b; --neg-ink:#ffb4a8;
-    --grid:#2a2e2a; --prev:#4a504a;
+    --ground:#121114; --surface:#1e1d21; --raised:#2a292e; --active:#323137;
+    --border:#34333a; --rule:#302f35; --control:#45444c;
+    --text:#f3f2f4; --muted:#b7b4bd; --faint:#97949e;
+    --accent:#cddc80; --accent-ink:#17161a; --accent-soft:#333820; --accent-deep:#dbe89a;
+    --positive:#b5d36b; --negative:#ef6b5b; --neg-soft:#3a1f1f; --neg-ink:#ffb4a8;
+    --grid:#302f35; --prev:#55535c; --lime:#cddc80; --hero:#29282d; --glow1:#3b2448; --glow2:#3d2a22; --pill-on:#f3f2f4; --pill-ink:#17161a;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --ground:#111311; --surface:#1a1d1a; --raised:#222622; --active:#272b27;
-  --border:#2b302b; --rule:#2a2e2a; --control:#3d433d;
-  --text:#f1f3f0; --muted:#b4b9b2; --faint:#959a93;
-  --accent:#5cc28c; --accent-ink:#0c1a12; --accent-soft:#1c3427; --accent-deep:#8fd9b1;
-  --positive:#5cc28c; --negative:#ef6b5b; --neg-soft:#3a1f1b; --neg-ink:#ffb4a8;
-  --grid:#2a2e2a; --prev:#4a504a;
-  color-scheme:dark;
+    --ground:#121114; --surface:#1e1d21; --raised:#2a292e; --active:#323137;
+    --border:#34333a; --rule:#302f35; --control:#45444c;
+    --text:#f3f2f4; --muted:#b7b4bd; --faint:#97949e;
+    --accent:#cddc80; --accent-ink:#17161a; --accent-soft:#333820; --accent-deep:#dbe89a;
+    --positive:#b5d36b; --negative:#ef6b5b; --neg-soft:#3a1f1f; --neg-ink:#ffb4a8;
+    --grid:#302f35; --prev:#55535c; --lime:#cddc80; --hero:#29282d; --glow1:#3b2448; --glow2:#3d2a22; --pill-on:#f3f2f4; --pill-ink:#17161a;
+    color-scheme:dark;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -65,18 +64,24 @@ a{color:var(--accent-deep)}
 
 /* ---------- Khung (shell) ---------- */
 .side{display:none}
-.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;height:calc(52px + env(safe-area-inset-top));
-  padding:env(safe-area-inset-top) 10px 0 16px;background:var(--ground);border-bottom:1px solid var(--rule)}
-.topbar .mark{width:24px;height:24px;border-radius:7px}
-.topbar .name{flex:1;font-weight:600;font-size:16px;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--ground);border-top:1px solid var(--rule);
-  padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
-.bottombar button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;
-  padding:7px 0 5px;color:var(--muted);font-size:11px;line-height:14px;cursor:pointer;border-radius:12px}
-.bottombar button.on{color:var(--text);font-weight:500}
-.bottombar button.on .i{color:var(--accent)}
-main{padding:20px 16px calc(96px + env(safe-area-inset-bottom))}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(110% 42% at 80% 0,var(--glow1),transparent 70%),radial-gradient(100% 45% at 0 14%,var(--glow2),transparent 72%)}
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;min-height:calc(68px + env(safe-area-inset-top));
+  padding:calc(10px + env(safe-area-inset-top)) 16px 8px;background:color-mix(in srgb,var(--ground) 72%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.topbar .mark{width:34px;height:34px;border-radius:11px}
+.topbar .name{flex:1;font-weight:600;font-size:16px;line-height:20px;margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .name small{display:block;font-weight:400;font-size:12px;line-height:16px;color:var(--muted)}
+.rb{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer}
+.rb.k{background:var(--pill-on);color:var(--pill-ink)}
+.rb.warn{color:var(--negative)}
+.bottombar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:space-between;gap:2px;
+  background:var(--surface);border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(20,10,30,.14);max-width:520px;margin:0 auto}
+.bottombar button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:8px 0 6px;color:var(--text);font-size:11px;line-height:14px;cursor:pointer;border-radius:999px}
+.bottombar button.on{background:var(--pill-on);color:var(--pill-ink);font-weight:500}
+main{padding:10px 16px calc(108px + env(safe-area-inset-bottom))}
 .canvas{max-width:1100px;margin:0 auto}
+.side .add{display:flex;margin:0 0 14px;width:100%}
 
 @media (min-width:960px){
   body{display:grid;grid-template-columns:224px 1fr}
@@ -90,8 +95,8 @@ main{padding:20px 16px calc(96px + env(safe-area-inset-bottom))}
     color:var(--text);cursor:pointer;text-align:left;font-size:14px}
   .nav button .i{color:var(--muted)}
   .nav button:hover{background:var(--surface)}
-  .nav button.on{background:var(--active)}
-  .nav button.on .i{color:var(--accent)}
+  .nav button.on{background:var(--pill-on);color:var(--pill-ink)}
+  .nav button.on .i{color:var(--pill-ink)}
   .side .foot{margin-top:auto;display:flex;flex-direction:column;gap:2px}
   main{padding:36px 40px 64px}
 }
@@ -103,13 +108,13 @@ main{padding:20px 16px calc(96px + env(safe-area-inset-bottom))}
 .stack{display:flex;flex-direction:column;gap:var(--gap)}
 
 /* ---------- Tiêu đề màn hình ---------- */
-.head{display:flex;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.head{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
 .head .t{flex:1 1 320px;min-width:0}
-.head h1{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.01em}
-.head h1.greet{font-family:var(--serif);font-weight:400;font-size:30px;line-height:34px;letter-spacing:-.015em}
+.head h1{font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.02em}
+.head h1.greet{font-size:30px;line-height:37px}
 .head .sub{margin-top:6px;font-size:15px;line-height:22px;color:var(--muted)}
-.head .acts{display:flex;gap:8px;align-items:center}
-@media (min-width:960px){.head h1.greet{font-size:44px;line-height:48px}.head{margin-bottom:28px}}
+.head .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (min-width:960px){.head h1.greet{font-size:40px;line-height:48px}.head h1.greet br{display:none}.head{margin-bottom:28px}}
 
 /* ---------- Panel ---------- */
 .panel{background:var(--surface);border-radius:var(--radius-card);padding:var(--pad)}
@@ -298,6 +303,63 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 .kvs{display:flex;flex-direction:column;gap:18px}
 .up{color:var(--positive)}.down{color:var(--negative)}.same{color:var(--muted)}
 
+/* ---------- Tiến độ & tích lũy ---------- */
+.hero{background:var(--hero);color:#fff;border-radius:var(--radius-card);padding:18px}
+.hero h2,.acc h2{font-size:15px;line-height:22px;font-weight:600}
+.hero .in{display:flex;align-items:center;gap:20px;margin-top:10px}
+.hero svg{flex:none}
+.hero .stats{flex:1;min-width:0;border-left:1px solid rgba(255,255,255,.18);padding-left:18px;display:flex;flex-direction:column;gap:8px}
+.hero .stats b{display:block;font-size:16px;line-height:20px}
+.hero .stats span{display:block;font-size:12px;line-height:16px;color:#c3bfca}
+.acc{display:block;width:100%;text-align:left;border:0;background:var(--navy);color:#fff;border-radius:var(--radius-card);padding:18px;font:inherit}
+button.acc{cursor:pointer}
+.acc h2{color:#c3c7ea;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.acc .big{font-size:34px;line-height:44px;font-weight:700;margin-top:4px}
+.acc .big .unit{color:#c3c7ea}
+.acc .track{display:block;height:7px;border-radius:9px;background:rgba(255,255,255,.2);margin:10px 0 6px;overflow:hidden}
+.acc .track i{display:block;height:100%;border-radius:9px;background:var(--butter)}
+.acc .ft{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:16px;color:#d8daf2}
+.heatwrap{overflow-x:auto}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,13px);grid-auto-columns:13px;gap:3px;width:max-content}
+.heat i{border-radius:4px;background:var(--active)}
+.heat i.l1{background:#e3ecb4}.heat i.l2{background:#c3d56a}.heat i.l3{background:#8aa833}.heat i.l4{background:#55701a}
+.heat i.f{visibility:hidden}
+
+/* ---------- Hôm nay: thẻ gọn ---------- */
+.prio-mini{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:var(--radius-card);padding:14px 18px;background:var(--neg-soft);color:var(--neg-ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.addline{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;height:42px;border:1.5px dashed var(--control);border-radius:999px;background:none;color:var(--muted);cursor:pointer;font:inherit}
+.addline:hover{color:var(--text);border-color:var(--text)}
+
+@media (max-width:600px){.li{gap:8px}.li .mins{gap:3px}.li .mins input{width:50px;padding:0 6px;text-align:center;-moz-appearance:textfield;appearance:textfield}.li .mins input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.li .ib{width:28px}}
+
+/* ---------- Bảng thêm mới ---------- */
+dialog.sheet .pills{display:flex;gap:6px;overflow-x:auto;margin-bottom:16px}
+.pills button{flex:none;height:36px;padding:0 15px;border:0;border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;font-weight:500}
+.pills button.on{background:var(--pill-on);color:var(--pill-ink)}
+.pane{display:flex;flex-direction:column;gap:10px}
+.pane[hidden]{display:none}
+.pane input,.pane select,.pane textarea{background:var(--surface)}
+.pane label{display:block;font-size:13px;font-weight:600}
+.pane label>input,.pane label>select{margin-top:6px;font-weight:400}
+.pane .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pane .btn.primary{height:50px;font-size:15px;margin-top:6px}
+.menu{display:flex;flex-direction:column;gap:8px}
+.menu button{display:flex;align-items:center;gap:12px;height:52px;padding:0 18px;border:0;border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;font-weight:500}
+@media (max-width:759px){
+  dialog.sheet{position:fixed;inset:auto 0 0 0;width:100%;max-width:100%;margin:0;border-radius:28px 28px 0 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+}
+
+/* ---------- Việc: dải ngày (điện thoại) ---------- */
+.days{display:flex;gap:6px;margin-bottom:var(--gap)}
+.days button{flex:1;min-width:0;border:0;border-radius:999px;background:var(--surface);color:var(--text);padding:9px 0 7px;font:inherit;font-size:12px;cursor:pointer}
+.days b{display:grid;place-items:center;width:32px;height:32px;max-width:100%;margin:5px auto 0;border-radius:999px;background:var(--raised);font-size:14px}
+.days i{display:block;width:5px;height:5px;margin:4px auto 0;border-radius:9px}
+.days i.has{background:#8aa833}
+.days button.on b{background:var(--pill-on);color:var(--pill-ink)}
+.days button.now{box-shadow:inset 0 0 0 1.5px var(--control)}
+@media (min-width:960px){.days{display:none}}
+@media (max-width:959px){.dayp:not(.sel){display:none}}
+
 /* ---------- Ghi chú ---------- */
 .note{padding:14px 0;border-top:1px solid var(--rule)}
 .note:first-child{border-top:0;padding-top:2px}
@@ -317,7 +379,7 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 .tabs button.on{color:var(--text);border-color:var(--accent);font-weight:500}
 
 /* ---------- Tuần ---------- */
-.strip4{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-radius:var(--radius-card)}
+.strip4{display:grid;grid-template-columns:repeat(4,1fr);box-shadow:0 1px 2px rgba(20,10,30,.04);background:var(--surface);border-radius:var(--radius-card)}
 .strip4>div{padding:18px 20px;border-left:1px solid var(--rule)}
 .strip4>div:first-child{border-left:0}
 @media (max-width:759px){.strip4{grid-template-columns:1fr 1fr}.strip4>div:nth-child(3){border-left:0}.strip4>div:nth-child(n+3){border-top:1px solid var(--rule)}}
@@ -374,7 +436,7 @@ label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;ma
 dialog{border:0;border-radius:22px;background:var(--ground);color:var(--text);padding:22px;width:min(520px,calc(100vw - 32px));max-height:86vh;box-shadow:0 18px 48px rgba(0,0,0,.18)}
 dialog::backdrop{background:rgba(17,19,17,.4)}
 dialog h2{font-size:18px;line-height:24px;font-weight:600;margin-bottom:16px}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:20;background:var(--text);color:var(--ground);
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:20;background:var(--text);color:var(--ground);
   padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media (min-width:960px){#toast{bottom:28px;left:calc(50% + 112px)}}
@@ -386,6 +448,7 @@ dialog h2{font-size:18px;line-height:24px;font-weight:600;margin-bottom:16px}
 
 <aside class="side" aria-label="Điều hướng">
   <div class="brand"><img src="icons/icon.svg" alt=""><b>Small Compounding</b></div>
+  <button class="btn primary add" data-a="openAdd">+ Thêm mới</button>
   <nav class="nav" id="sideNav"></nav>
   <div class="foot nav" id="sideFoot"></div>
 </aside>
@@ -393,7 +456,7 @@ dialog h2{font-size:18px;line-height:24px;font-weight:600;margin-bottom:16px}
 <header class="topbar">
   <img class="mark" src="icons/icon.svg" alt="">
   <span class="name" id="topName"></span>
-  <span id="topActs" class="row" style="gap:0"></span>
+  <span id="topActs" class="row"></span>
 </header>
 
 <main><div class="canvas" id="view"></div></main>
@@ -495,7 +558,7 @@ function logEntry(date, hid) {
 
 // ---------- Trạng thái giao diện ----------
 let tab = lsGet('sc.tab') || 'today';
-let weekOff = 0, planOff = 0, readFilter = 'reading', noteQuery = '', vaultQuery = '';
+let weekOff = 0, planOff = 0, planDay = '', readFilter = 'reading', noteQuery = '', vaultQuery = '';
 let V = null;                // két đang mở: { key, items }
 const revealed = new Set();  // mật khẩu đang hiện
 let lastActive = now();
@@ -567,12 +630,14 @@ function renderShell() {
   const navBtn = t => `<button data-a="tab" data-id="${t.id}" class="${tab === t.id ? 'on' : ''}" ${tab === t.id ? 'aria-current="page"' : ''}>${ic(t.icon)}<span>${t.label}</span></button>`;
   $('#sideNav').innerHTML = TABS.slice(0, 7).map(navBtn).join('');
   $('#sideFoot').innerHTML = `${syncRowHtml()}${navBtn(TABS[7])}`;
-  $('#bottomNav').innerHTML = TABS.slice(0, 6).map(navBtn).join('');
-  $('#topName').textContent = TABS.find(t => t.id === tab).title;
+  const main = ['today', 'tasks', 'series', 'week'].map(id => TABS.find(t => t.id === id));
+  const inMore = !main.some(t => t.id === tab);
+  $('#bottomNav').innerHTML = main.map(navBtn).join('') + `<button data-a="openMore" class="${inMore ? 'on' : ''}">${ic('dots')}<span>Thêm</span></button>`;
+  const d = new Date();
+  $('#topName').innerHTML = tab === 'today' ? `${greeting()}<small>${DOW_FULL[dowIdx(d)]}, ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</small>` : esc(TABS.find(t => t.id === tab).title);
   $('#topActs').innerHTML = `
-    <button class="ib ${syncIconClass()}" data-a="syncTap" aria-label="Đồng bộ" title="${esc(syncLabel())}">${ic(syncState === 'error' ? 'cloud-off' : 'cloud')}</button>
-    <button class="ib ${tab === 'vault' ? 'on' : ''}" data-a="tab" data-id="vault" aria-label="Mật khẩu">${ic('lock')}</button>
-    <button class="ib ${tab === 'settings' ? 'on' : ''}" data-a="tab" data-id="settings" aria-label="Cài đặt">${ic('settings')}</button>`;
+    <button class="rb ${syncState === 'error' ? 'warn' : ''}" data-a="syncTap" aria-label="Đồng bộ" title="${esc(syncLabel())}">${ic(syncState === 'error' ? 'cloud-off' : 'cloud')}</button>
+    <button class="rb k" data-a="openAdd" aria-label="Thêm mới">${ic('plus', 22)}</button>`;
 }
 function head(title, sub, acts = '', greet = false) {
   return `<div class="head"><div class="t"><h1 class="${greet ? 'greet' : ''}">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
@@ -673,61 +738,71 @@ function videoDlg(v) {
   </form>`;
 }
 
+// ---------- Tiến độ & tích lũy ----------
+const MILESTONES = [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000];
+function accCard(weekMin, asButton) {
+  const total = totalUpTo(todayStr()), hours = total / 60;
+  const next = MILESTONES.find(m => m > hours) || (Math.floor(hours / 500) + 1) * 500;
+  const tag = asButton ? 'button' : 'section';
+  return `<${tag} class="acc" ${asButton ? 'data-a="tab" data-id="week"' : ''}>
+    <h2>Đã cộng dồn</h2><div class="big">${fmtMinHtml(total)}</div>
+    <span class="track"><i style="width:${Math.min(100, hours / next * 100).toFixed(1)}%"></i></span>
+    <span class="ft"><span>+${fmtMin(weekMin)} tuần này</span><span>Mốc tiếp theo: ${next}h</span></span></${tag}>`;
+}
+function ring(done, total) {
+  const p = total ? done / total : 0, C = 2 * Math.PI * 45;
+  return `<svg width="112" height="112" viewBox="0 0 108 108" role="img" aria-label="Đã xong ${done} trên ${total}">
+    <circle cx="54" cy="54" r="45" fill="none" stroke="#ffffff" stroke-opacity=".9" stroke-width="11"/>
+    ${p ? `<circle cx="54" cy="54" r="45" fill="none" stroke="#cddc80" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(p * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 54 54)"/>` : ''}
+    <text x="54" y="62" text-anchor="middle" font-size="22" font-weight="600" fill="#ffffff">${Math.round(p * 100)}%</text></svg>`;
+}
 function vToday() {
-  const t = todayStr(), log = S.logs[t] || {}, d = new Date();
-  const ws = weekStart(d), cur = weekStats(ws), prev = weekStats(addDays(ws, -7));
+  const t = todayStr(), log = S.logs[t] || {};
+  const ws = weekStart(new Date()), cur = weekStats(ws);
   const leftH = S.habits.filter(h => !log[h.id]?.done).length;
   const tasks = S.tasks.filter(x => x.date === t);
   const leftT = tasks.filter(x => !x.done).length;
   const parts = [leftT && `${leftT} việc`, leftH && `${leftH} thói quen`].filter(Boolean);
-  const fact = parts.length ? `Còn ${parts.join(' và ')} hôm nay.` : (S.habits.length || tasks.length ? 'Hôm nay đã xong hết.' : 'Bắt đầu một ngày nhỏ.');
-  const ti = dowIdx(d);
+  const total = S.habits.length + tasks.length, done = total - leftH - leftT;
+  const fact = parts.length ? `Còn ${parts.join(' và ')} hôm nay.` : (total ? 'Hôm nay đã xong hết.' : 'Bắt đầu một ngày nhỏ.');
+  const best = S.habits.map(h => ({ h, n: streak(h.id) })).sort((a, b) => b.n - a.n)[0];
 
   const habits = S.habits.map(h => {
     const e = log[h.id] || {}, st = streak(h.id), w = cur.habits[h.id];
     return `<div class="habit">
-      <button class="ck ${e.done ? 'on' : ''}" data-a="toggleHabit" data-id="${h.id}" aria-pressed="${!!e.done}" aria-label="Đã làm ${esc(h.name)}">${ic('check', 20)}</button>
+      <button class="ck ${e.done ? 'on' : ''}" data-a="toggleHabit" data-id="${h.id}" aria-pressed="${!!e.done}" aria-label="Đã làm ${esc(h.name)}">${ic('check', 18)}</button>
       <div style="min-width:0"><div class="nm">${esc(h.name)}</div>
-        <div class="mt">${st ? `Chuỗi ${st} ngày · ` : ''}tuần này <span class="num">${fmtMin(w.min)}</span> / <span class="num">${fmtMin(h.target * 7)}</span></div></div>
-      <div class="strip" aria-label="Tuần này: ${w.days} trên 7 ngày">${w.marks.map((m, i) => `<i class="${m ? 'on' : ''} ${i === ti ? 'today' : ''}" title="${DOW[i]}"></i>`).join('')}</div>
-      <div class="mins"><input type="number" inputmode="numeric" min="0" step="5" placeholder="0" value="${e.min || ''}" data-c="habitMin" data-id="${h.id}" aria-label="Số phút ${esc(h.name)} hôm nay"><span class="u">phút</span>
-        <button class="btn sm" data-a="addMin" data-id="${h.id}">+15</button></div>
+        <div class="mt">${st ? `Chuỗi ${st} ngày · ` : ''}tuần <span class="num">${fmtMin(w.min)}</span></div></div>
+      <div class="mins"><input type="number" inputmode="numeric" min="0" step="5" placeholder="0" value="${e.min || ''}" data-c="habitMin" data-id="${h.id}" aria-label="Số phút ${esc(h.name)} hôm nay">
+        <button class="btn sm" data-a="addMin" data-id="${h.id}">+15p</button></div>
       ${isYt(h) ? ytBlock(h, t) : ''}
     </div>`;
   }).join('');
   const overdue = S.tasks.filter(x => x.date && x.date < t && !x.done);
 
-  return head(`${greeting()}. ${fact}`, `${DOW_FULL[ti]}, ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} · tuần này đã tích lũy ${fmtMin(cur.totalMin)}`,
-    `<button class="btn primary" data-a="focusNote">${ic('pencil', 16)}Ghi nhanh</button>`, true) + `
+  return head('Tích lũy thêm<br> một chút hôm nay', fact, '', true) + `
   <div class="grid">
-    <section class="panel s8">
+    <section class="hero s8">
+      <h2>Tiến độ hôm nay</h2>
+      <div class="in">${ring(done, total)}<div class="stats">
+        <div><b class="num">${done}/${total}</b><span>đã xong</span></div>
+        <div><b class="num">${fmtMin(cur.dayMin[dowIdx(new Date())])}</b><span>hôm nay</span></div>
+        <div><b class="num">${best?.n || 0} ngày</b><span>${best?.n ? `chuỗi ${esc(best.h.name)}` : 'chuỗi hiện tại'}</span></div></div></div>
+    </section>
+    <div class="s4">${accCard(cur.totalMin, true)}</div>
+    ${priorityHtml()}
+    <section class="panel s6">
+      <div class="ph"><h2>Việc hôm nay</h2><span class="meta num">${tasks.length - leftT}/${tasks.length}</span></div>
+      ${tasks.length ? `<ul class="list">${tasks.map(x => taskItem(x)).join('')}</ul>` : ''}
+      <button class="addline" data-a="openAdd" data-id="task">${ic('plus', 16)}Thêm việc</button>
+      ${overdue.length ? `<div class="row" style="margin-top:10px"><span class="grow down small">${overdue.length} việc quá hạn chưa xong</span><button class="btn sm" data-a="rollover">Dời sang hôm nay</button></div>` : ''}
+    </section>
+    <section class="panel s6">
       <div class="ph"><h2>Daily check</h2><span class="meta num">${S.habits.length - leftH}/${S.habits.length} đã xong</span>
         <button class="ib" data-a="tab" data-id="settings" aria-label="Sửa thói quen" title="Sửa thói quen">${ic('pencil', 16)}</button></div>
       ${habits || '<div class="empty">Chưa có thói quen nào. Thêm trong Cài đặt.</div>'}
     </section>
-    ${priorityHtml()}
-    <section class="panel s6">
-      <div class="ph"><h2>Việc hôm nay</h2><span class="meta num">${tasks.length - leftT}/${tasks.length}</span></div>
-      <form data-f="addTask" class="row"><input type="hidden" name="date" value="${t}">
-        <input type="text" name="title" placeholder="Thêm việc cần làm" autocomplete="off" required aria-label="Việc mới"><button class="btn primary">Thêm</button></form>
-      <ul class="list" style="margin-top:6px">${tasks.map(x => taskItem(x)).join('') || '<li class="empty" style="margin-top:8px">Chưa có việc nào cho hôm nay.</li>'}</ul>
-      ${overdue.length ? `<div class="row" style="margin-top:10px"><span class="grow down small">${overdue.length} việc quá hạn chưa xong</span><button class="btn sm" data-a="rollover">Dời sang hôm nay</button></div>` : ''}
-    </section>
-    <section class="panel s6">${remindersHtml()}</section>
-    <section class="panel s8">
-      <div class="ph"><h2>Ghi nhanh</h2><span class="meta">${S.notes.length} ghi chú</span></div>
-      <form data-f="addNote" class="row" style="align-items:flex-end;flex-wrap:wrap">
-        <textarea name="text" id="quickNote" class="grow" style="flex:1 1 280px;min-height:72px" placeholder="Đang nghĩ gì? Dùng #tag để phân loại. ⌘ hoặc Ctrl + Enter để lưu." required aria-label="Ghi chú mới"></textarea>
-        <button class="btn primary">Lưu ghi chú</button>
-      </form>
-    </section>
-    <section class="panel s4">
-      <div class="ph"><h2>Tuần này</h2><button class="btn text sm" data-a="tab" data-id="week">Tổng kết ${ic('arrow-right', 14)}</button></div>
-      <div class="kvs">
-        <div class="kv"><span class="k">Tổng thời gian</span><span class="v lead">${fmtMinHtml(cur.totalMin)}</span><span class="d">${delta(cur.totalMin, prev.totalMin, fmtMin)}</span></div>
-        <div class="kv"><span class="k">Lượt check</span><span class="v"><span class="num">${cur.checks}</span><span class="unit">/${S.habits.length * 7}</span></span><span class="d">${delta(cur.checks, prev.checks)}</span></div>
-      </div>
-    </section>
+    <section class="panel s12">${remindersHtml()}</section>
   </div>`;
 }
 // ---------- Việc ưu tiên (có deadline) ----------
@@ -743,20 +818,15 @@ function priorityHtml() {
   const t = todayStr();
   const list = S.priorities.slice().sort((a, b) => (a.done - b.done) || a.deadline.localeCompare(b.deadline) || (a.start || '99:99').localeCompare(b.start || '99:99') || a.created - b.created);
   const open = list.filter(x => !x.done), planned = open.reduce((a, x) => a + (+x.plan || 0), 0);
-  return `<section class="panel s4 prio" aria-label="Việc ưu tiên">
-    <div class="ph"><h2>${ic('alert-circle', 20)}Việc ưu tiên <small>Priority</small></h2><span class="meta num">${open.length} việc${planned ? ` · ${fmtMin(planned)}` : ''}</span></div>
-    <form data-f="addPriority" class="pf">
-      <input class="full" type="text" name="title" placeholder="Việc có deadline" autocomplete="off" required aria-label="Việc ưu tiên mới">
-      <label>Deadline<input type="date" name="deadline" value="${t}" min="${t}" required></label>
-      <label>Giờ bắt đầu<input type="time" name="start"></label>
-      <label>Dự định (phút)<input type="number" inputmode="numeric" name="plan" min="0" step="5" placeholder="60"></label>
-      <button class="btn primary">Thêm</button>
-    </form>
-    <ul class="list" style="margin-top:8px">${list.map(x => { const d = dlInfo(x, t); return `<li class="li ${x.done ? 'done' : ''}">
+  if (!list.length) return `<div class="s12"><button class="prio-mini" data-a="openAdd" data-id="prio">${ic('alert-circle', 20)}<span class="grow">Thêm việc ưu tiên có deadline</span>${ic('plus', 18)}</button></div>`;
+  return `<section class="panel s12 prio" aria-label="Việc ưu tiên">
+    <div class="ph"><h2>${ic('alert-circle', 20)}Việc ưu tiên</h2><span class="meta num">${open.length} việc${planned ? ` · ${fmtMin(planned)}` : ''}</span>
+      <button class="ib" data-a="openAdd" data-id="prio" aria-label="Thêm việc ưu tiên">${ic('plus', 18)}</button></div>
+    <ul class="list">${list.map(x => { const d = dlInfo(x, t); return `<li class="li ${x.done ? 'done' : ''}">
       <button class="ck ${x.done ? 'on' : ''}" data-a="togglePrio" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Hoàn thành ${esc(x.title)}">${ic('check', 15)}</button>
       <span class="grow"><span class="t1" style="font-weight:500">${esc(x.title)}</span><div><span class="dl num ${d.cls}">${d.txt}</span></div></span>
       <span class="mins"><input type="number" inputmode="numeric" min="0" step="5" placeholder="0" value="${x.plan || ''}" data-c="prioPlan" data-id="${x.id}" aria-label="Thời gian dự định (phút)" title="Thời gian dự định"><span class="u">p</span></span>
-      <button class="ib" data-a="delPrio" data-id="${x.id}" title="Xóa" aria-label="Xóa việc ưu tiên">${ic('trash', 16)}</button></li>`; }).join('') || '<li class="empty" style="margin-top:8px">Chưa có việc ưu tiên. Thêm việc có deadline để không bị trôi.</li>'}</ul>
+      <button class="ib" data-a="delPrio" data-id="${x.id}" title="Xóa" aria-label="Xóa việc ưu tiên">${ic('trash', 16)}</button></li>`; }).join('')}</ul>
   </section>`;
 }
 function taskItem(x) {
@@ -1008,19 +1078,14 @@ function remindersHtml() {
   return `
     <div class="ph"><h2>Nhắc nhở</h2>
       ${perm === 'default' ? `<button class="btn text sm" data-a="askNotify">${ic('bell', 15)}Bật thông báo</button>` : ''}</div>
-    <form data-f="addReminder" class="row wrap">
-      <input type="text" name="title" placeholder="Nhắc tôi" autocomplete="off" required style="flex:2 1 150px" aria-label="Nội dung nhắc nhở">
-      <input type="datetime-local" name="at" value="${localDT(new Date(t + 3600e3))}" required style="flex:1 1 180px" aria-label="Thời gian">
-      <select name="repeat" style="flex:0 1 118px" aria-label="Lặp lại">${Object.entries(REPEAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-      <button class="btn primary">Thêm</button>
-    </form>
-    <ul class="list" style="margin-top:6px">
+    <ul class="list">
       ${list.map(r => { const late = new Date(r.at).getTime() <= t; return `<li class="li">
         <button class="ck" data-a="doneReminder" data-id="${r.id}" aria-label="Đã xong ${esc(r.title)}">${ic('check', 15)}</button>
         <span class="grow"><span class="t1">${esc(r.title)}</span><div class="t2 num ${late ? 'down' : ''}">${fmtTime(r.at)}${r.repeat !== 'none' ? ` · ${REPEAT[r.repeat]}` : ''}${late ? ' · đã đến giờ' : ''}</div></span>
         <button class="ib" data-a="icsReminder" data-id="${r.id}" title="Thêm vào app Lịch để được báo cả khi đã đóng app" aria-label="Thêm vào app Lịch">${ic('calendar-plus', 16)}</button>
-        <button class="ib" data-a="delReminder" data-id="${r.id}" title="Xóa" aria-label="Xóa nhắc nhở">${ic('trash', 16)}</button></li>`; }).join('') || '<li class="empty" style="margin-top:8px">Không có nhắc nhở nào sắp tới.</li>'}
+        <button class="ib" data-a="delReminder" data-id="${r.id}" title="Xóa" aria-label="Xóa nhắc nhở">${ic('trash', 16)}</button></li>`; }).join('') }
     </ul>
+    <button class="addline" data-a="openAdd" data-id="rem">${ic('plus', 16)}Thêm nhắc nhở</button>
 `;
 }
 function checkReminders() {
@@ -1106,12 +1171,14 @@ function vTasks() {
   const wk = S.tasks.filter(x => days.includes(x.date));
   const doneN = wk.filter(x => x.done).length;
   const overdue = S.tasks.filter(x => x.date && x.date < t && !x.done).sort((a, b) => a.date.localeCompare(b.date));
+  const sel = days.includes(planDay) ? planDay : days.includes(t) ? t : days[0];
   return head('Việc trong tuần', `<span class="num">${doneN}/${wk.length}</span> việc đã xong · <span class="num">${fmtMin(wk.reduce((a, x) => a + (+x.min || 0), 0))}</span> đã làm`, weekNav(planOff, 'planNav')) + `
+  <div class="days" aria-label="Chọn ngày">${days.map((d, i) => `<button class="${d === sel ? 'on' : ''} ${d === t ? 'now' : ''}" data-a="pickDay" data-id="${d}" aria-pressed="${d === sel}">${DOW[i]}<b class="num">${parseYmd(d).getDate()}</b><i class="${S.tasks.some(x => x.date === d) ? 'has' : ''}"></i></button>`).join('')}</div>
   <div class="grid">
     <div class="s8 stack">
       ${days.map((d, i) => {
         const items = S.tasks.filter(x => x.date === d);
-        return `<section class="panel" ${d === t ? 'style="box-shadow:inset 0 0 0 1.5px var(--accent)"' : ''}>
+        return `<section class="panel dayp ${d === sel ? 'sel' : ''}" ${d === t ? 'style="box-shadow:inset 0 0 0 1.5px var(--control)"' : ''}>
           <div class="ph"><h2>${DOW_FULL[i]} ${fmtDM(parseYmd(d))}${d === t ? ' · hôm nay' : ''}</h2><span class="meta num">${items.length ? `${items.filter(x => x.done).length}/${items.length}` : ''}</span></div>
           ${items.length ? `<ul class="list">${items.map(taskItem).join('')}</ul>` : ''}
           <form data-f="addTask" class="row" style="margin-top:${items.length ? 8 : 0}px"><input type="hidden" name="date" value="${d}">
@@ -1284,6 +1351,30 @@ async function copyText(t, label) {
   try { await navigator.clipboard.writeText(t); toast(`Đã sao chép ${label}`); } catch (e) { toast('Không sao chép được'); }
 }
 
+// ---------- Lưới tích lũy và chuỗi dài nhất ----------
+function dayTotals() {
+  const m = {};
+  for (const d in S.logs) for (const h in S.logs[d]) m[d] = (m[d] || 0) + (+S.logs[d][h].min || 0);
+  S.tasks.forEach(t => { if (t.date) m[t.date] = (m[t.date] || 0) + (+t.min || 0); });
+  return m;
+}
+function heatHtml(weeks) {
+  const m = dayTotals(), start = addDays(weekStart(new Date()), -7 * (weeks - 1)), t = todayStr();
+  let cells = '';
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = ymd(addDays(start, i)), v = m[d] || 0;
+    const lv = !v ? '' : v < 30 ? 'l1' : v < 60 ? 'l2' : v < 120 ? 'l3' : 'l4';
+    cells += `<i class="${d > t ? 'f' : lv}" title="${fmtDay(d)}: ${fmtMin(v)}"></i>`;
+  }
+  return `<div class="heatwrap"><div class="heat" role="img" aria-label="Số phút mỗi ngày trong ${weeks} tuần">${cells}</div></div>`;
+}
+function longestStreak(hid) {
+  const days = Object.keys(S.logs).filter(d => S.logs[d][hid]?.done).sort();
+  let best = 0, n = 0, prev = '';
+  days.forEach(d => { n = prev && ymd(addDays(parseYmd(prev), 1)) === d ? n + 1 : 1; prev = d; best = Math.max(best, n); });
+  return best;
+}
+
 // ---------- Màn hình: Tổng kết tuần ----------
 function vWeek() {
   const ws = addDays(weekStart(new Date()), weekOff * 7);
@@ -1309,6 +1400,7 @@ function vWeek() {
 
   return head('Tổng kết tuần', finding, weekNav(weekOff, 'weekNav') + `<button class="btn" data-a="obsWeek">${ic('external-link', 16)}Ghi vào Obsidian</button>`) + `
   <div class="stack">
+    ${accCard(weekStats(weekStart(new Date())).totalMin)}
     <section class="strip4" aria-label="Chỉ số tuần">
       <div class="kv"><span class="k">Tổng thời gian</span><span class="v lead">${fmtMinHtml(cur.totalMin)}</span><span class="d">${delta(cur.totalMin, prev.totalMin, fmtMin)}</span></div>
       <div class="kv"><span class="k">Lượt check</span><span class="v"><span class="num">${cur.checks}</span><span class="unit">/${S.habits.length * 7}</span></span><span class="d">${delta(cur.checks, prev.checks)}</span></div>
@@ -1339,6 +1431,16 @@ function vWeek() {
         <div class="ph"><h2>Lãi kép</h2></div>
         <div class="kv"><span class="k">Đã cộng dồn${first ? ` từ ${fmtDM(parseYmd(first))}` : ''}</span><span class="v lead">${fmtMinHtml(total)}</span></div>
         <div class="chart" data-chart="cum" style="min-height:150px;margin-top:12px"></div>
+      </section>
+    </div>
+    <div class="grid">
+      <section class="panel s8">
+        <div class="ph"><h2>20 tuần gần đây</h2><span class="meta">đậm = nhiều phút</span></div>
+        ${heatHtml(20)}
+      </section>
+      <section class="panel s4">
+        <div class="ph"><h2>Chuỗi ngày</h2></div>
+        <ul class="list">${S.habits.map(h => `<li class="li"><span class="grow"><span class="t1">${esc(h.name)}</span><div class="t2 num">dài nhất ${longestStreak(h.id)} ngày</div></span><b class="num">${streak(h.id)} ngày</b></li>`).join('') || '<li class="empty">Chưa có thói quen nào.</li>'}</ul>
       </section>
     </div>
     <section class="panel">
@@ -1683,7 +1785,31 @@ async function syncNow(manual) {
 }
 
 // ---------- Hộp thoại ----------
-function openDlg(html) { const d = $('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); }
+function openDlg(html, cls = '') { const d = $('#dlg'); d.className = cls; d.innerHTML = html; if (!d.open) d.showModal(); }
+
+// ---------- Bảng thêm mới (nút +) ----------
+const ADD_KINDS = [['task', 'Việc'], ['prio', 'Ưu tiên'], ['rem', 'Nhắc nhở'], ['note', 'Ghi chú']];
+function addSheet(kind) {
+  const t = todayStr(), date = tab === 'tasks' ? (document.querySelector('.days button.on')?.dataset.id || t) : t;
+  const pane = (k, f, body) => `<form class="pane" data-f="${f}" data-pane="${k}" ${k === kind ? '' : 'hidden'}>${body}</form>`;
+  return `<div class="row" style="margin-bottom:14px"><h2 class="grow" style="margin:0">Thêm mới</h2><button type="button" class="ib" data-a="closeDlg" aria-label="Đóng">${ic('x', 18)}</button></div>
+  <div class="pills">${ADD_KINDS.map(([k, l]) => `<button type="button" class="${k === kind ? 'on' : ''}" data-a="addKind" data-id="${k}">${l}</button>`).join('')}</div>
+  ${pane('task', 'addTask', `<input type="text" name="title" placeholder="Thêm việc cần làm" autocomplete="off" required aria-label="Việc mới">
+    <label>Ngày<input type="date" name="date" value="${date}" required></label>
+    <button class="btn primary">Thêm việc</button>`)}
+  ${pane('prio', 'addPriority', `<input type="text" name="title" placeholder="Việc có deadline" autocomplete="off" required aria-label="Việc ưu tiên mới">
+    <label>Deadline<input type="date" name="deadline" value="${t}" min="${t}" required></label>
+    <div class="two"><label>Giờ bắt đầu<input type="time" name="start"></label>
+    <label>Dự định (phút)<input type="number" inputmode="numeric" name="plan" min="0" step="5" placeholder="60"></label></div>
+    <button class="btn primary">Thêm việc ưu tiên</button>`)}
+  ${pane('rem', 'addReminder', `<input type="text" name="title" placeholder="Nhắc tôi" autocomplete="off" required aria-label="Nội dung nhắc nhở">
+    <label>Thời gian<input type="datetime-local" name="at" value="${localDT(new Date(now() + 3600e3))}" required></label>
+    <label>Lặp lại<select name="repeat">${Object.entries(REPEAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+    <button class="btn primary">Thêm nhắc nhở</button>`)}
+  ${pane('note', 'addNote', `<textarea name="text" style="min-height:130px" placeholder="Đang nghĩ gì? Dùng #tag để phân loại. ⌘ hoặc Ctrl + Enter để lưu." required aria-label="Ghi chú mới"></textarea>
+    ${actSeries().length ? `<select name="sid" aria-label="Gắn vào dự án"><option value="">Ghi chú thường</option>${actSeries().map(s => `<option value="${s.id}">Ý tưởng cho: ${esc(s.title)}</option>`).join('')}</select>` : ''}
+    <button class="btn primary">Lưu ghi chú</button>`)}`;
+}
 function closeDlg() { if ($('#dlg').open) $('#dlg').close(); }
 const dlgActs = (ok = 'Lưu', extra = '') => `<div class="row" style="margin-top:6px">${extra}<span class="grow"></span><button type="button" class="btn text" data-a="closeDlg">Hủy</button><button class="btn primary">${ok}</button></div>`;
 function vaultItemDlg(it) {
@@ -1704,7 +1830,17 @@ function vaultItemDlg(it) {
 const findTask = id => S.tasks.find(x => x.id === id);
 const A = {
   tab(id) { stopEdit(); tab = id; lsSet('sc.tab', id); render(); window.scrollTo(0, 0); },
-  focusNote() { const el = $('#quickNote'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } },
+  openAdd(id) { const k = id || (tab === 'notes' ? 'note' : 'task'); openDlg(addSheet(k), 'sheet'); $(`#dlg [data-pane="${k}"] [name]:not([type=hidden])`)?.focus(); },
+  addKind(id, b) {
+    document.querySelectorAll('#dlg .pills button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('#dlg .pane').forEach(p => p.hidden = p.dataset.pane !== id);
+    $(`#dlg [data-pane="${id}"] [name]`)?.focus();
+  },
+  openMore() {
+    openDlg(`<h2>Thêm</h2><div class="menu">${['notes', 'reading', 'vault', 'settings'].map(id => { const x = TABS.find(t => t.id === id); return `<button data-a="goTab" data-id="${id}">${ic(x.icon, 20)}<span>${x.label}</span></button>`; }).join('')}</div>`, 'sheet');
+  },
+  goTab(id) { closeDlg(); A.tab(id); },
+  pickDay(id) { planDay = id; render(); },
   toggleHabit(id) {
     const e = logEntry(todayStr(), id); e.done = !e.done;
     if (e.done && !e.min) { const h = S.habits.find(h => h.id === id); if (h?.target) e.min = h.target; }
@@ -1787,7 +1923,7 @@ const A = {
   delPrio(id) { remove('priorities', id); save(); render(); },
   delTask(id) { remove('tasks', id); save(); render(); },
   rollover() { const t = todayStr(); let n = 0; S.tasks.forEach(x => { if (x.date && x.date < t && !x.done) { x.date = t; touch(x); n++; } }); save(); render(); toast(`Đã dời ${n} việc sang hôm nay`); },
-  planNav(id) { planOff = id === '0' ? 0 : planOff + Number(id); render(); },
+  planNav(id) { planOff = id === '0' ? 0 : planOff + Number(id); planDay = ''; render(); },
   weekNav(id) { weekOff = id === '0' ? 0 : Math.min(0, weekOff + Number(id)); render(); },
 
   async askNotify() { try { await Notification.requestPermission(); } catch (e) { } render(); },
@@ -1892,7 +2028,7 @@ const F = {
     v.project = fd.get('project') || ''; v.summary = fd.get('summary').trim(); v.mindmap = fd.get('mindmap').trim();
     touch(v); save(); closeDlg(); render(); toast('Đã lưu note video');
   },
-  addTask(fd) { const title = fd.get('title').trim(); if (title) askKind({ mode: 'add', title, date: fd.get('date') }); },
+  addTask(fd) { const title = fd.get('title').trim(); if (title) { if (tab === 'tasks') planDay = fd.get('date'); askKind({ mode: 'add', title, date: fd.get('date') }); } },
   addSeries(fd) {
     const title = fd.get('title').trim(); if (!title) return;
     const s = touch({ id: uid(), title, status: 'active', created: now() }); S.series.push(s); save(); render(); openDlg(nextDlg(s.id, '', false));
@@ -1904,10 +2040,10 @@ const F = {
     const s = findSeries(fd.get('sid')); if (!s) return closeDlg();
     addStep(s.id, title, fd.get('date')); save(); closeDlg(); render(); toast(`Đã thêm bước vào «${s.title}»`);
   },
-  addPriority(fd) { const title = fd.get('title').trim(); if (!title) return; S.priorities.push(touch({ id: uid(), title, deadline: fd.get('deadline') || todayStr(), start: fd.get('start') || '', plan: Math.max(0, +fd.get('plan') || 0), done: false, created: now() })); save(); render(); toast('Đã thêm việc ưu tiên'); },
+  addPriority(fd) { const title = fd.get('title').trim(); if (!title) return; S.priorities.push(touch({ id: uid(), title, deadline: fd.get('deadline') || todayStr(), start: fd.get('start') || '', plan: Math.max(0, +fd.get('plan') || 0), done: false, created: now() })); save(); closeDlg(); render(); toast('Đã thêm việc ưu tiên'); },
   addNote(fd) {
     const text = fd.get('text').trim(); if (!text) return; const sid = fd.get('sid') || '', s = sid && findSeries(sid);
-    S.notes.push(touch(Object.assign({ id: uid(), text, created: now(), pinned: false }, s ? { sid } : {}))); save(); render(); toast(s ? `Đã lưu ý tưởng cho «${s.title}»` : 'Đã lưu ghi chú');
+    S.notes.push(touch(Object.assign({ id: uid(), text, created: now(), pinned: false }, s ? { sid } : {}))); save(); closeDlg(); render(); toast(s ? `Đã lưu ý tưởng cho «${s.title}»` : 'Đã lưu ghi chú');
   },
   addIdea(fd) {
     const text = fd.get('text').trim(), s = findSeries(fd.get('sid')); if (!text || !s) return;
@@ -1916,7 +2052,7 @@ const F = {
   },
   saveStepNote(fd) { const x = findTask(fd.get('id')); if (!x) return closeDlg(); x.note = fd.get('note').trim(); touch(x); save(); closeDlg(); render(); toast('Đã lưu ghi chú của bước'); },
   saveNote(fd) { const n = S.notes.find(x => x.id === fd.get('id')); n.text = fd.get('text').trim(); touch(n); save(); closeDlg(); render(); },
-  addReminder(fd) { S.reminders.push(touch({ id: uid(), title: fd.get('title').trim(), at: fd.get('at'), repeat: fd.get('repeat'), done: false, notified: false })); save(); render(); toast('Đã thêm nhắc nhở'); },
+  addReminder(fd) { S.reminders.push(touch({ id: uid(), title: fd.get('title').trim(), at: fd.get('at'), repeat: fd.get('repeat'), done: false, notified: false })); save(); closeDlg(); render(); toast('Đã thêm nhắc nhở'); },
   addReading(fd) {
     const status = fd.get('status');
     S.readings.push(touch({ id: uid(), title: fd.get('title').trim(), author: fd.get('author').trim(), link: fd.get('link').trim(), status, note: '', added: now(), finished: status === 'done' ? todayStr() : null }));

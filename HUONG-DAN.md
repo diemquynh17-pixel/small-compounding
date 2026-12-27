@@ -10,7 +10,7 @@ App là một **PWA** (trang web cài được như app): một bộ mã dùng c
 | `sw.js` | Cho phép mở app khi không có mạng |
 | `icons/`, `icons.js` | Icon của app và bộ icon giao diện (Tabler Icons, MIT) |
 | `obsidian-plugin/` | Plugin Obsidian đồng bộ Việc hôm nay với Daily note |
-| `fonts/` | Font Be Vietnam Pro và Newsreader (SIL Open Font License), có dấu tiếng Việt |
+| `fonts/` | Font Plus Jakarta Sans, Be Vietnam Pro và Newsreader (SIL Open Font License), có dấu tiếng Việt |
 
 ## Đưa app lên mạng (miễn phí, khoảng 10 phút) — GitHub Pages
 1. Tạo tài khoản tại github.com → bấm **New repository** → đặt tên `small-compounding` → chọn **Public** → Create.

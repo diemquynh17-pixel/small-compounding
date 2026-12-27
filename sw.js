@@ -1,6 +1,6 @@
 // Service worker: lưu app vào bộ nhớ đệm để mở được khi không có mạng.
 // Đổi số phiên bản mỗi khi cập nhật app để điện thoại tải bản mới.
-const CACHE = 'sc-v14';
+const CACHE = 'sc-v15';
 const ASSETS = [
   './',
   './index.html',
@@ -25,7 +25,19 @@ const ASSETS = [
   './fonts/be-vietnam-pro-600-vietnamese.woff2',
   './fonts/newsreader-400-latin-ext.woff2',
   './fonts/newsreader-400-latin.woff2',
-  './fonts/newsreader-400-vietnamese.woff2'
+  './fonts/newsreader-400-vietnamese.woff2',
+  './fonts/plus-jakarta-sans-400-latin-ext.woff2',
+  './fonts/plus-jakarta-sans-400-latin.woff2',
+  './fonts/plus-jakarta-sans-400-vietnamese.woff2',
+  './fonts/plus-jakarta-sans-500-latin-ext.woff2',
+  './fonts/plus-jakarta-sans-500-latin.woff2',
+  './fonts/plus-jakarta-sans-500-vietnamese.woff2',
+  './fonts/plus-jakarta-sans-600-latin-ext.woff2',
+  './fonts/plus-jakarta-sans-600-latin.woff2',
+  './fonts/plus-jakarta-sans-600-vietnamese.woff2',
+  './fonts/plus-jakarta-sans-700-latin-ext.woff2',
+  './fonts/plus-jakarta-sans-700-latin.woff2',
+  './fonts/plus-jakarta-sans-700-vietnamese.woff2'
 ];
 
 self.addEventListener('install', e => {
