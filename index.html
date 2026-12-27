@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Small Compounding</title>
 <meta name="description" content="Ghi chú nhanh, việc trong ngày/tuần, sách đọc, nhắc nhở, check thói quen và két mật khẩu mã hóa.">
-<meta name="theme-color" content="#f2f0f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121114" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f0f1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -31,7 +30,7 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
+  :root[data-theme="auto"]{
     --ground:#121114; --surface:#1e1d21; --raised:#2a292e; --active:#323137;
     --border:#34333a; --rule:#302f35; --control:#45444c;
     --text:#f3f2f4; --muted:#b7b4bd; --faint:#97949e;
@@ -156,25 +155,16 @@ label.f>input,label.f>textarea,label.f>select,label.f>.row{margin-top:8px}
 label.f .help{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:6px}
 
 /* ---------- Việc ưu tiên ---------- */
-.panel.prio{background:var(--neg-soft);box-shadow:inset 0 0 0 1.5px var(--negative);position:relative}
-.prio .ph h2{display:flex;align-items:center;gap:8px;color:var(--neg-ink)}
-.prio .ph h2 .i{color:var(--negative)}
-.prio .ph h2 small{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--negative)}
-.prio .ph .meta{color:var(--neg-ink)}
-.prio input[type=text],.prio input[type=date],.prio input[type=time],.prio input[type=number]{background:var(--surface)}
-.prio .pf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.prio .pf .full{grid-column:1/-1}
-.prio .pf .btn{align-self:end}
-.prio .pf label{display:block;font-size:12px;color:var(--neg-ink);font-weight:500}
-.prio .pf label>input{margin-top:4px;font-weight:400}
-.prio .li{border-top-color:rgba(180,35,24,.22);align-items:flex-start;padding:10px 0}
-.prio .li .ck{margin-top:2px}
-.prio .li.done .t1{color:var(--muted)}
-.prio .dl{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:12px;line-height:16px;font-weight:600;color:var(--neg-ink)}
-.prio .dl.late{color:#fff;background:var(--negative);padding:1px 8px;border-radius:999px}
-.prio .dl.soon{color:var(--negative)}
-.prio .li .mins{margin-top:2px}
-.prio .empty{border-color:rgba(180,35,24,.35);color:var(--neg-ink)}
+.prio .ph{margin:4px 4px 10px}
+.prio .ph h2{font-size:18px;line-height:24px}
+.prio .list{display:flex;flex-direction:column;gap:10px}
+.prio .li{align-items:flex-start;background:var(--surface);border:0;border-radius:22px;padding:14px 14px 14px 16px}
+.prio .li .ck{margin-top:1px}
+.prio .li .t1{font-size:15px;font-weight:600}
+.prio .li.done{opacity:.65}
+.prio .dl{display:inline-flex;align-items:center;margin-top:8px;padding:2px 10px;border-radius:999px;background:var(--raised);color:var(--muted);font-size:12px;line-height:18px;font-weight:600}
+.prio .dl.late,.prio .dl.soon{background:var(--neg-soft);color:var(--negative)}
+.prio .dl.late::before,.prio .dl.soon::before{content:"";width:7px;height:7px;margin-right:6px;border-radius:9px;background:currentColor}
 
 /* ---------- Danh sách ---------- */
 .list{list-style:none;margin:0;padding:0}
@@ -326,7 +316,7 @@ button.acc{cursor:pointer}
 .heat i.f{visibility:hidden}
 
 /* ---------- Hôm nay: thẻ gọn ---------- */
-.prio-mini{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:var(--radius-card);padding:14px 18px;background:var(--neg-soft);color:var(--neg-ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.prio-mini{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:var(--radius-card);padding:14px 18px;background:var(--surface);color:var(--text);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .addline{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;height:42px;border:1.5px dashed var(--control);border-radius:999px;background:none;color:var(--muted);cursor:pointer;font:inherit}
 .addline:hover{color:var(--text);border-color:var(--text)}
 
@@ -615,6 +605,16 @@ function delta(cur, prev, fmt = x => x) {
   return `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))} (${diff > 0 ? '+' : '−'}${Math.abs(pct)}%)</span> <span class="same">so với tuần trước</span>`;
 }
 
+// ---------- Giao diện sáng / tối (chỉ lưu trên máy này) ----------
+const THEMES = { light: 'Sáng', dark: 'Tối', auto: 'Theo máy' };
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = THEMES[lsGet('sc.theme')] ? lsGet('sc.theme') : 'light';
+  document.documentElement.dataset.theme = t;
+  $('meta[name="theme-color"]').content = t === 'dark' || (t === 'auto' && darkMq.matches) ? '#121114' : '#f2f0f1';
+}
+darkMq.addEventListener?.('change', applyTheme);
+
 // ---------- Khung điều hướng ----------
 const TABS = [
   { id: 'today', label: 'Hôm nay', icon: 'sun', title: 'Hôm nay' },
@@ -819,8 +819,8 @@ function priorityHtml() {
   const list = S.priorities.slice().sort((a, b) => (a.done - b.done) || a.deadline.localeCompare(b.deadline) || (a.start || '99:99').localeCompare(b.start || '99:99') || a.created - b.created);
   const open = list.filter(x => !x.done), planned = open.reduce((a, x) => a + (+x.plan || 0), 0);
   if (!list.length) return `<div class="s12"><button class="prio-mini" data-a="openAdd" data-id="prio">${ic('alert-circle', 20)}<span class="grow">Thêm việc ưu tiên có deadline</span>${ic('plus', 18)}</button></div>`;
-  return `<section class="panel s12 prio" aria-label="Việc ưu tiên">
-    <div class="ph"><h2>${ic('alert-circle', 20)}Việc ưu tiên</h2><span class="meta num">${open.length} việc${planned ? ` · ${fmtMin(planned)}` : ''}</span>
+  return `<section class="s12 prio" aria-label="Việc ưu tiên">
+    <div class="ph"><h2>Việc ưu tiên</h2><span class="meta num">${open.length} việc${planned ? ` · ${fmtMin(planned)}` : ''}</span>
       <button class="ib" data-a="openAdd" data-id="prio" aria-label="Thêm việc ưu tiên">${ic('plus', 18)}</button></div>
     <ul class="list">${list.map(x => { const d = dlInfo(x, t); return `<li class="li ${x.done ? 'done' : ''}">
       <button class="ck ${x.done ? 'on' : ''}" data-a="togglePrio" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Hoàn thành ${esc(x.title)}">${ic('check', 15)}</button>
@@ -1502,6 +1502,10 @@ let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setT
 function vSettings() {
   return head('Cài đặt', 'Đồng bộ, thói quen, sao lưu và dữ liệu trên máy này.') + `
   <section class="set">
+    <div class="lbl"><h2>Giao diện</h2><p>Chọn nền cho riêng máy này.</p></div>
+    <div class="panel"><label class="f" style="margin:0">Nền<select data-c="themeSet">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${k === document.documentElement.dataset.theme ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+  </section>
+  <section class="set">
     <div class="lbl"><h2>Đồng bộ iPhone và Mac</h2><p>Dữ liệu được mã hóa trên máy rồi mới lưu vào một gist bí mật trong tài khoản GitHub của bạn. GitHub chỉ thấy chuỗi ký tự đã mã hóa.</p></div>
     <div class="panel">${syncPanelHtml()}</div>
   </section>
@@ -1999,6 +2003,7 @@ const A = {
 
 // ---------- Thay đổi ô nhập ----------
 const C = {
+  themeSet(_, el) { lsSet('sc.theme', el.value); applyTheme(); },
   habitMin(id, el) { const e = logEntry(todayStr(), id); e.min = Math.max(0, +el.value || 0); if (e.min > 0) e.done = true; touch(e); save(); render(); },
   aiSet(id, el) { AI[id] = el.value.trim() || (id === 'model' ? 'gemini-flash-latest' : ''); lsSet(AI_KEY, JSON.stringify(AI)); toast('Đã lưu cài đặt AI'); },
   projSet(_, el) { S.projects = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; S.projectsU = now(); save(); toast('Đã lưu danh sách dự án'); },
@@ -2153,6 +2158,7 @@ function render() {
   initSort();
   drawCharts();
 }
+applyTheme();
 render();
 checkReminders();
 scheduleSync(800);
