@@ -9,6 +9,7 @@ App là một **PWA** (trang web cài được như app): một bộ mã dùng c
 | `manifest.webmanifest` | Tên và icon khi cài ra màn hình chính |
 | `sw.js` | Cho phép mở app khi không có mạng |
 | `icons/`, `icons.js` | Icon của app và bộ icon giao diện (Tabler Icons, MIT) |
+| `claude-hook/` | Hook Claude Code ghi phiên làm việc vào Daily note |
 | `obsidian-plugin/` | Plugin Obsidian đồng bộ Việc hôm nay với Daily note |
 | `fonts/` | Font Plus Jakarta Sans, Be Vietnam Pro và Newsreader (SIL Open Font License), có dấu tiếng Việt |
 
@@ -122,3 +123,18 @@ cd small-compounding
 python3 -m http.server 8000
 ```
 Sau đó mở http://localhost:8000
+
+## Tự ghi phiên làm việc Claude Code (Mac)
+Khi một phiên Claude Code kết thúc (thoát, `/clear`), hook viết một dòng `- [x] Claude · <thư mục>: <việc đã làm>` vào khối "Việc hôm nay" của Daily note. Plugin Small Compounding Sync đưa dòng đó vào app.
+
+Cần: plugin đã cài và kết nối (mục Obsidian ở trên), `python3`.
+
+```bash
+python3 claude-hook/install.py
+```
+
+- Không ghi một thư mục (ví dụ dự án có dữ liệu khách hàng): thêm `--skip ten-thu-muc`.
+- Gỡ: `python3 claude-hook/install.py --uninstall`
+- Không thấy dòng mới: xem `~/.claude/sc-log.log`.
+
+Giới hạn: chỉ Claude Code trên máy này; phiên chưa đóng thì chưa ghi; app chỉ nhận dòng khi Obsidian đồng bộ trong cùng ngày; chưa ghi số phút. Tóm tắt do model Haiku viết qua `claude -p`, tính vào hạn mức Claude của bạn.
